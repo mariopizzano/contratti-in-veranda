@@ -1051,7 +1051,7 @@ export interface StageApi {
 
   /** Banconote animate dalla banca/piatto/giocatore al destinatario. */
   flyMoney(from: MoneyParty, to: MoneyParty, amount: number): Promise<void>;
-  /** Zoom sul contratto appena acquistato/vinto all'asta. */
+  /** Contratto appena acquistato/vinto all'asta: si sposta di lato col timbro "Acquistato!". */
   showDeed(spaceIndex: number, playerId: string): Promise<void>;
   /** Coriandoli, camera ampia, celebrazione vincitore. */
   celebrate(winnerId: string): Promise<void>;

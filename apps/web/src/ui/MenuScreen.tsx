@@ -4,6 +4,7 @@ import {
   Camera,
   Check,
   Crosshair,
+  Expand,
   Eye,
   Film,
   Gauge,
@@ -13,6 +14,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Shrink,
   Sparkles,
   Volume2,
   X,
@@ -20,6 +22,8 @@ import {
 import type { AnimationSpeed, CameraMode, QualityLevel, RoomSettings } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
 import { ErrorBanner } from './Feedback';
+import { toggleFullscreen, useFullscreen } from './fullscreen';
+import { isTouch } from './mobile';
 import { ruleSummaryItems, type RuleSummaryItem } from './LobbyScreen';
 import { currencyOf, formatTime, getThemeSafe, themeName } from './theme';
 import './styles/menu.css';
@@ -172,6 +176,7 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const leaveRoom = useGameStore((s) => s.leaveRoom);
 
   const [confirmExit, setConfirmExit] = useState(false);
+  const fullscreen = useFullscreen();
 
   const settings: RoomSettings | null =
     room?.settings ?? (game ? { ...game.options, maxPlayers: Math.max(2, game.players.length) } : null);
@@ -283,6 +288,37 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
         <ErrorBanner />
 
         <main className="menu-grid">
+          {!fullscreen.installed && isTouch() ? (
+            <MenuCard
+              id="menu-fullscreen-title"
+              icon={fullscreen.active ? <Shrink size={19} /> : <Expand size={19} />}
+              title="Schermo intero"
+              desc="Senza le barre del browser il tabellone è più grande."
+            >
+              {fullscreen.supported ? (
+                <button type="button" className="btn btn-secondary" onClick={() => void toggleFullscreen()}>
+                  {fullscreen.active ? (
+                    <>
+                      <Shrink size={16} aria-hidden="true" /> Esci da schermo intero
+                    </>
+                  ) : (
+                    <>
+                      <Expand size={16} aria-hidden="true" /> Gioca a schermo intero
+                    </>
+                  )}
+                </button>
+              ) : (
+                <p className="menu-note">
+                  <Info size={15} aria-hidden="true" />
+                  <span>
+                    Su iPhone tocca Condividi e poi “Aggiungi alla schermata Home”: aperto da quell’icona il gioco è a
+                    schermo intero. Fallo prima di entrare in una stanza, perché l’icona parte come un nuovo giocatore.
+                  </span>
+                </p>
+              )}
+            </MenuCard>
+          ) : null}
+
           <MenuCard
             id="menu-camera-title"
             icon={<Camera size={19} />}

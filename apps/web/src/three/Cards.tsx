@@ -8,7 +8,7 @@ import type { StageController } from './controller';
 import { DECK_YAW, deckSpot, READING_CARD_ASPECT, READING_CARD_HEIGHT } from './geometry';
 import type { QualityLevel } from './quality';
 import { QUALITY_SETTINGS } from './quality';
-import { cardBackCanvasFor, createGlowTexture, getReadingBackdropTexture, textureFromCanvas } from './materials';
+import { cardBackCanvasFor, createCanvas2D, createGlowTexture, getReadingBackdropTexture, textureFromCanvas } from './materials';
 import type { CardHandle, DeedHandle, DeckHandle } from './types';
 
 function useCanvasTexture(factory: () => HTMLCanvasElement, anisotropy: number, deps: unknown[]): THREE.CanvasTexture | null {
@@ -207,11 +207,44 @@ function CardPresenter({ controller }: { controller: StageController }): JSX.Ele
 const DEED_W = READING_CARD_HEIGHT * READING_CARD_ASPECT;
 const DEED_H = READING_CARD_HEIGHT;
 
+/** Timbro "Acquistato!" sul contratto spostato di lato. */
+function createBoughtStampTexture(): THREE.CanvasTexture | null {
+  const { canvas, ctx } = createCanvas2D(768, 192);
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 760, 184, 44);
+  ctx.fill();
+  ctx.fillStyle = '#0f7a52';
+  ctx.beginPath();
+  ctx.roundRect(16, 16, 736, 160, 34);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 118px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Acquistato!', 384, 102, 690);
+  return textureFromCanvas(canvas, 4);
+}
+
 function DeedCard({ controller }: { controller: StageController }): JSX.Element {
   const groupRef = useRef<THREE.Group>(null);
+  const stampRef = useRef<THREE.Mesh>(null);
   const resources = useMemo(() => {
     const backdropTex = getReadingBackdropTexture();
+    const stampTex = createBoughtStampTexture();
     return {
+      stampGeo: new THREE.PlaneGeometry(DEED_W * 1.2, DEED_W * 0.3),
+      stampTex,
+      stampMat: new THREE.MeshBasicMaterial({
+        map: stampTex ?? undefined,
+        toneMapped: false,
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+      }),
       geo: new THREE.PlaneGeometry(DEED_W, DEED_H),
       backdropGeo: new THREE.PlaneGeometry(DEED_W * 1.24, DEED_H * 1.16),
       frontMat: new THREE.MeshBasicMaterial({
@@ -245,6 +278,9 @@ function DeedCard({ controller }: { controller: StageController }): JSX.Element 
 
   useEffect(
     () => () => {
+      resources.stampGeo.dispose();
+      resources.stampTex?.dispose();
+      resources.stampMat.dispose();
       resources.geo.dispose();
       resources.backdropGeo.dispose();
       resources.frontMat.dispose();
@@ -271,7 +307,14 @@ function DeedCard({ controller }: { controller: StageController }): JSX.Element 
     if (!controller.applyReadingSlot(g, st)) return;
     resources.frontMat.opacity = st.alpha;
     resources.backMat.opacity = st.alpha;
-    resources.backdropMat.opacity = 0.8 * st.alpha;
+    // l'alone scuro serve solo a leggere il contratto al centro
+    resources.backdropMat.opacity = 0.8 * st.alpha * Math.max(0, 1 - st.side);
+    const stamp = stampRef.current;
+    if (stamp) {
+      stamp.visible = st.stamp > 0;
+      stamp.scale.setScalar(1.6 - 0.6 * st.stamp);
+      resources.stampMat.opacity = Math.min(1, st.stamp) * st.alpha;
+    }
   });
 
   return (
@@ -279,6 +322,7 @@ function DeedCard({ controller }: { controller: StageController }): JSX.Element 
       <mesh geometry={resources.backdropGeo} material={resources.backdropMat} position={[0, 0, -0.02]} renderOrder={44} />
       <mesh geometry={resources.geo} material={resources.backMat} position={[0, 0, -0.006]} rotation={[0, Math.PI, 0]} renderOrder={45} />
       <mesh geometry={resources.geo} material={resources.frontMat} position={[0, 0, 0.006]} renderOrder={46} />
+      <mesh ref={stampRef} visible={false} geometry={resources.stampGeo} material={resources.stampMat} position={[0, -DEED_H * 0.12, 0.012]} rotation={[0, 0, 0.14]} renderOrder={47} />
     </group>
   );
 }

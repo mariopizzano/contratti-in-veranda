@@ -642,15 +642,15 @@
 }
 
 .ui-hud .dock-roll.is-shaking {
-  animation: dock-roll-shake 0.16s linear infinite alternate;
+  animation: dock-roll-shake 0.21s ease-in-out infinite alternate;
 }
 
 @keyframes dock-roll-shake {
   from {
-    transform: translateX(-1.5px) rotate(-0.4deg);
+    transform: translateX(-0.8px) rotate(-0.25deg);
   }
   to {
-    transform: translateX(1.5px) rotate(0.4deg);
+    transform: translateX(0.8px) rotate(0.25deg);
   }
 }
 

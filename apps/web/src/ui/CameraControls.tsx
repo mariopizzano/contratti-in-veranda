@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Crosshair, Maximize, Minus, Plus } from 'lucide-react';
+import { Crosshair, Expand, Maximize, Minus, Plus, Shrink } from 'lucide-react';
 import { getStage } from '../stageBridge';
 import { useGameStore } from '../store/gameStore';
+import { toggleFullscreen, useFullscreen } from './fullscreen';
 
 const STEP = 0.78;
 const zoomIn = (): void => getStage()?.zoomCamera(STEP);
@@ -11,11 +12,15 @@ const zoomOut = (): void => getStage()?.zoomCamera(1 / STEP);
  * Comandi della camera adatti al dispositivo: 'wide' (mouse) con zoom e scorciatoie da tastiera,
  * 'compact' (touch) solo con le due inquadrature, perché lì lo zoom si fa con le dita. La Dinamica
  * torna da sola al tabellone intero, quindi lì il tasto compare solo a camera libera.
+ * Su touch c'è anche lo schermo intero; dove il browser non lo offre (iPhone) apre il Menu, che
+ * spiega come averlo.
  */
 export function CameraControls({ layout }: { layout: 'wide' | 'compact' }) {
   const mode = useGameStore((s) => s.cameraMode);
   const applyCameraPreset = useGameStore((s) => s.applyCameraPreset);
+  const setActiveView = useGameStore((s) => s.setActiveView);
   const wide = layout === 'wide';
+  const fullscreen = useFullscreen();
 
   useEffect(() => {
     if (!wide) return;
@@ -63,6 +68,17 @@ export function CameraControls({ layout }: { layout: 'wide' | 'compact' }) {
           title={wide ? 'Tutto il tabellone (0)' : 'Tutto il tabellone'}
         >
           <Maximize size={17} aria-hidden="true" />
+        </button>
+      ) : null}
+      {!wide && !fullscreen.installed ? (
+        <button
+          type="button"
+          className="hud-action"
+          onClick={() => (fullscreen.supported ? void toggleFullscreen() : setActiveView('menu'))}
+          aria-label={fullscreen.active ? 'Esci da schermo intero' : 'Schermo intero'}
+          title={fullscreen.active ? 'Esci da schermo intero' : 'Schermo intero'}
+        >
+          {fullscreen.active ? <Shrink size={17} aria-hidden="true" /> : <Expand size={17} aria-hidden="true" />}
         </button>
       ) : null}
     </div>

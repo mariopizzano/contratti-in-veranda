@@ -1228,7 +1228,7 @@ describe('director: callback di presentazione e deed', () => {
     expect(presentCall?.args).toEqual(['chance', true, 'ch-01']);
   });
 
-  it('acquisto: openDeed prima del modale purchase, poi PropertyBought chiude il deed e mostra showDeed', async () => {
+  it('acquisto: openDeed prima del modale purchase, poi PropertyBought lo sposta con showDeed senza chiuderlo', async () => {
     const stage = createFakeStage();
     const log: CallbackLogEntry[] = [];
     const director = makeDirector(stage, { callbacks: makeCallbacks(stage, log) });
@@ -1259,7 +1259,7 @@ describe('director: callback di presentazione e deed', () => {
     });
     await director.whenIdle();
 
-    expect(animNames(stage)).toEqual(['closeDeed', 'showDeed']);
+    expect(animNames(stage)).toEqual(['showDeed']);
     expect(stage.calls.find((c) => c.name === 'showDeed')?.args).toEqual([1, 'p1']);
     expect(log.map((e) => e.name)).toEqual(['busy', 'presented:PropertyBought', 'idle']);
   });
@@ -1314,7 +1314,7 @@ describe('director: callback di presentazione e deed', () => {
     expect(log.map((e) => e.name)).toEqual(['busy', 'presented:AuctionEnded', 'idle']);
   });
 
-  it('asta con vincitore: AuctionEnded non chiude, PropertyBought chiude e mostra il deed', async () => {
+  it('asta con vincitore: il contratto resta aperto finché PropertyBought lo sposta con showDeed', async () => {
     const stage = createFakeStage();
     const log: CallbackLogEntry[] = [];
     const director = makeDirector(stage, { callbacks: makeCallbacks(stage, log) });
@@ -1348,7 +1348,7 @@ describe('director: callback di presentazione e deed', () => {
     });
     await director.whenIdle();
 
-    expect(animNames(stage)).toEqual(['focusSpace', 'openDeed', 'closeDeed', 'showDeed']);
+    expect(animNames(stage)).toEqual(['focusSpace', 'openDeed', 'showDeed']);
     expect(log.map((e) => e.name)).toEqual([
       'busy',
       'presented:AuctionStarted',

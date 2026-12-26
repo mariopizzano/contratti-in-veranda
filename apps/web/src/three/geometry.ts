@@ -651,6 +651,44 @@ export function readingSlotFor(viewport: ViewportSize, cardAspect: number = READ
   };
 }
 
+/**
+ * Dove si sposta il contratto appena comprato: piccolo, sul lato destro, così il centro del
+ * tabellone resta visibile. Telefono in orizzontale: nella colonna destra, fra pillola e dock.
+ */
+export function boughtSlotFor(viewport: ViewportSize): ReadingSlot {
+  const base = readingSlotFor(viewport);
+  const width = Number.isFinite(viewport.width) && viewport.width > 0 ? viewport.width : 1440;
+  const height = Number.isFinite(viewport.height) && viewport.height > 0 ? viewport.height : 900;
+  let heightPx: number;
+  let centerXPx: number;
+  let centerYPx: number;
+  if (isPhoneLandscape({ width, height })) {
+    heightPx = Math.min(150, height * 0.4);
+    centerXPx = width - overviewSafeInsets(width, height).right / 2;
+    centerYPx = 152 + heightPx / 2;
+  } else if (width <= 700) {
+    heightPx = Math.min(138, height * 0.17);
+    centerXPx = width - 20 - (heightPx * READING_CARD_ASPECT) / 2;
+    centerYPx = height - 172 - heightPx / 2;
+  } else {
+    heightPx = Math.max(180, Math.min(320, height * 0.34));
+    centerXPx = width - 40 - (heightPx * READING_CARD_ASPECT) / 2;
+    centerYPx = height * 0.5;
+  }
+  const widthPx = heightPx * READING_CARD_ASPECT;
+  return {
+    widthPx,
+    heightPx,
+    centerXPx,
+    centerYPx,
+    ndcX: (centerXPx / width) * 2 - 1,
+    ndcY: 1 - (centerYPx / height) * 2,
+    widthFrac: widthPx / width,
+    heightFrac: heightPx / height,
+    distance: base.distance,
+  };
+}
+
 /** Default panoramic view for a 1440×900 desktop viewport (HUD-aware fit, ~69° elevation, frontal). */
 export const CAMERA_DEFAULT: CameraPose = overviewPoseFor({ width: 1440, height: 900 });
 export const CAMERA_CENTER: CameraPose = { target: [0, 0.4, 0], az: 0, el: 0.98, dist: 15.5, maxDist: 17 };

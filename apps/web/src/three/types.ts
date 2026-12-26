@@ -88,6 +88,19 @@ export interface DeedHandle {
   backMat: THREE.MeshBasicMaterial;
 }
 
+/** Stato del contratto davanti alla camera, animato dal controller e applicato a ogni frame. */
+export interface DeedState {
+  /** Moltiplicatore di scala. */
+  pop: number;
+  alpha: number;
+  /** Scostamento lungo l'alto della camera (unità del mondo). */
+  rise: number;
+  /** 0 = al centro per leggerlo, 1 = piccolo di lato, oltre 1 = verso fuori schermo. */
+  side: number;
+  /** Timbro "Acquistato!": 0 = assente, 1 = impresso. */
+  stamp: number;
+}
+
 export interface MoneyNoteHandle {
   mesh: THREE.Mesh;
   mat: THREE.MeshBasicMaterial;

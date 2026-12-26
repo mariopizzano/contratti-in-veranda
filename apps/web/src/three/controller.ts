@@ -36,6 +36,7 @@ import {
   dynamicPoseFor,
   overviewPoseFor,
   readingSlotFor,
+  boughtSlotFor,
   spaceCenter,
   tokenSpot,
   type BuildingKind,
@@ -68,6 +69,7 @@ import type {
   CardPhase,
   CelebrateLightHandle,
   DeedHandle,
+  DeedState,
   DeckHandle,
   DiceHandle,
   EffectsHandle,
@@ -81,7 +83,11 @@ import type {
 const UP = new THREE.Vector3(0, 1, 0);
 const _v1 = new THREE.Vector3();
 /** Durata minima dello scuotimento e dell'arco dalla mano al tabellone (s, a velocità normale). */
-const SHAKE_MIN_S = 0.75;
+const SHAKE_MIN_S = 0.9;
+/** Ritmo della mano che agita i dadi (rad/s): poco più di due scosse al secondo. */
+const SHAKE_BEAT = 15;
+/** Altezza sul tabellone a cui si agitano i dadi degli altri giocatori. */
+const TABLE_SHAKE_Y = 1.5;
 const TOSS_S = 0.42;
 /** Strada massima dopo il primo rimbalzo: i dadi non toccano mai pedine ed edifici sulle caselle. */
 const DICE_MAX_RUN = 2.5;
@@ -106,6 +112,12 @@ function lerp(a: number, b: number, t: number): number {
 
 function clampLevel5(n: number): number {
   return Math.max(0, Math.min(5, Math.trunc(Number.isFinite(n) ? n : 0)));
+}
+
+/** Punto e orientamento della "mano" quando i dadi si agitano sul tabellone. */
+interface HandAnchor {
+  position: THREE.Vector3;
+  quaternion: THREE.Quaternion;
 }
 
 interface MoneySlot {
@@ -204,7 +216,7 @@ export class StageController implements StageApi {
   private tokenAnims = new Map<PlayerId, AnimEntry>();
   private buildingAnims = new Map<number, AnimEntry>();
   private diceAnim: AnimEntry | null = null;
-  /** Dadi in mano (vicino alla camera): da quando si agitano e dove stavano prima. */
+  /** Dadi in mano (vicino alla camera o sul tabellone): da quando si agitano e dove stavano prima. */
   private shaking: { entry: AnimEntry; start: number; rest: Array<{ p: THREE.Vector3; q: THREE.Quaternion }> } | null = null;
   private diceSound: ((kind: 'shake' | 'land') => void) | null = null;
   private cardAnim: AnimEntry | null = null;
@@ -219,10 +231,9 @@ export class StageController implements StageApi {
   private deedPersistent = false;
   private deedSpace: number | null = null;
   /**
-   * Deed slot intro/outro state applied every frame by <DeedCard/>: pop = scale multiplier,
-   * alpha = material opacity, rise = offset along the camera up axis (world units).
+   * Deed slot state applied every frame by <DeedCard/> (vedi `DeedState`).
    */
-  readonly deedState = { pop: 1, alpha: 1, rise: 0 };
+  readonly deedState: DeedState = { pop: 1, alpha: 1, rise: 0, side: 0, stamp: 0 };
   private cardTextures: THREE.Texture[] = [];
   private deedTextures = new Map<number, THREE.CanvasTexture>();
   private banknoteTextures = new Map<number, THREE.CanvasTexture>();
@@ -869,11 +880,18 @@ export class StageController implements StageApi {
    * (1.8 world units). The slot sits in the HUD safe area (see readingSlotFor) and always faces
    * the camera (no glare, flat readable plane).
    */
-  private readingSlotTransform(outPos: THREE.Vector3, outQuat: THREE.Quaternion): number {
+  private readingSlotTransform(outPos: THREE.Vector3, outQuat: THREE.Quaternion, side = 0): number {
     const cam = this.camera;
     if (!cam) return 0;
     const view = cam.getView();
     const slot = readingSlotFor(this.viewport);
+    let { ndcX, ndcY, heightFrac } = slot;
+    if (side > 0) {
+      const to = boughtSlotFor(this.viewport);
+      ndcX = lerp(ndcX, to.ndcX, side);
+      ndcY = lerp(ndcY, to.ndcY, Math.min(1, side));
+      heightFrac = lerp(heightFrac, to.heightFrac, Math.min(1, side));
+    }
     const d = slot.distance;
     const aspect = this.viewport.width / Math.max(1, this.viewport.height);
     _fwd.set(0, 0, -1).applyQuaternion(view.quaternion);
@@ -882,10 +900,10 @@ export class StageController implements StageApi {
     outPos
       .copy(view.position)
       .addScaledVector(_fwd, d)
-      .addScaledVector(_right, slot.ndcX * d * READING_TAN_HALF * aspect)
-      .addScaledVector(_up, slot.ndcY * d * READING_TAN_HALF);
+      .addScaledVector(_right, ndcX * d * READING_TAN_HALF * aspect)
+      .addScaledVector(_up, ndcY * d * READING_TAN_HALF);
     outQuat.copy(view.quaternion);
-    const worldH = 2 * d * READING_TAN_HALF * slot.heightFrac;
+    const worldH = 2 * d * READING_TAN_HALF * heightFrac;
     return worldH / READING_CARD_HEIGHT;
   }
 
@@ -894,9 +912,9 @@ export class StageController implements StageApi {
    * <CardPresenter/> and <DeedCard/> while shown, so resizes, free-camera orbits and viewport
    * changes reposition/resize the reading card immediately.
    */
-  applyReadingSlot(group: THREE.Object3D, extra?: { pop?: number; rise?: number }): boolean {
+  applyReadingSlot(group: THREE.Object3D, extra?: Partial<DeedState>): boolean {
     if (!this.camera) return false;
-    const scale = this.readingSlotTransform(_slotPos, _slotQuat);
+    const scale = this.readingSlotTransform(_slotPos, _slotQuat, extra?.side ?? 0);
     if (!(scale > 0)) return false;
     const rise = extra?.rise ?? 0;
     if (rise !== 0) {
@@ -1629,29 +1647,45 @@ export class StageController implements StageApi {
   }
 
   /**
-   * Posa dei dadi "in mano", davanti alla camera: due corpi che tremano e ruotano. `t` in secondi
-   * dall'inizio dello scuotimento, continua: il lancio può partire in qualunque momento.
+   * Posa dei dadi "in mano": davanti alla camera per chi tira, sospesi sul tabellone (`table`) per
+   * chi guarda. La mano oscilla e i due dadi la seguono con un piccolo ritardo, rotolando piano.
+   * `t` in secondi dall'inizio dello scuotimento, continua: il lancio può partire in ogni momento.
    */
-  private handPose(i: number, t: number, outPos: THREE.Vector3, outQuat: THREE.Quaternion): boolean {
-    const view = this.camera?.getView();
-    if (!view) return false;
-    const slot = diceHandSlot(this.viewport);
-    _fwd.set(0, 0, -1).applyQuaternion(view.quaternion);
-    _up.set(0, 1, 0).applyQuaternion(view.quaternion);
-    _right.set(1, 0, 0).applyQuaternion(view.quaternion);
+  private handPose(i: number, t: number, table: HandAnchor | null, outPos: THREE.Vector3, outQuat: THREE.Quaternion): boolean {
+    let gap: number;
+    if (table) {
+      gap = 0.52;
+      outPos.copy(table.position);
+      outQuat.copy(table.quaternion);
+    } else {
+      const view = this.camera?.getView();
+      if (!view) return false;
+      const slot = diceHandSlot(this.viewport);
+      gap = slot.gap;
+      outQuat.copy(view.quaternion);
+      outPos
+        .copy(view.position)
+        .addScaledVector(_fwd.set(0, 0, -1).applyQuaternion(outQuat), slot.dist)
+        .addScaledVector(_up.set(0, 1, 0).applyQuaternion(outQuat), slot.y);
+    }
+    _fwd.set(0, 0, -1).applyQuaternion(outQuat);
+    _up.set(0, 1, 0).applyQuaternion(outQuat);
+    _right.set(1, 0, 0).applyQuaternion(outQuat);
     const s = i === 0 ? -1 : 1;
-    const amp = Math.min(1, t / 0.25);
-    const dx = s * slot.gap + amp * (0.17 * Math.sin(t * 31 + i * 2.1) + 0.06 * Math.sin(t * 53 + i));
-    const dy = slot.y + s * 0.09 + amp * (0.2 * Math.sin(t * 37 + i * 1.7) + 0.07 * Math.sin(t * 61 + i * 3));
-    const dz = amp * 0.12 * Math.sin(t * 29 + i * 2.6);
-    outPos.copy(view.position).addScaledVector(_fwd, slot.dist + dz).addScaledVector(_right, dx).addScaledVector(_up, dy);
-    _e1.set(0.6 + t * 5.3 + 0.5 * Math.sin(t * 23 + i), 0.7 * s + t * 4.1 * s, 0.35 * Math.sin(t * 27 + i * 2));
-    outQuat.copy(view.quaternion).multiply(_q1.setFromEuler(_e1));
+    const ramp = Math.min(1, t / 0.45);
+    const amp = ramp * ramp * (3 - 2 * ramp);
+    const beat = t * SHAKE_BEAT - i * 0.55;
+    const dx = s * gap + amp * (0.06 * Math.sin(beat * 0.5) - s * 0.035 * Math.sin(beat) + 0.02 * Math.sin(t * 6.1 + i * 2.1));
+    const dy = s * 0.07 + amp * (0.13 * Math.sin(beat) + 0.03 * Math.sin(t * 8.7 + i * 1.7));
+    const dz = amp * 0.06 * Math.cos(beat);
+    outPos.addScaledVector(_fwd, dz).addScaledVector(_right, dx).addScaledVector(_up, dy);
+    _e1.set(0.6 + t * 2.7 + amp * 0.16 * Math.sin(beat), s * (0.7 + t * 1.9), amp * 0.14 * Math.sin(beat * 0.5 + i));
+    outQuat.multiply(_q1.setFromEuler(_e1));
     return true;
   }
 
   /** Porta i dadi in mano e li agita finché non parte il lancio o `shakeDice(false)`. */
-  private startShake(): AnimEntry | null {
+  private startShake(table: HandAnchor | null = null): AnimEntry | null {
     const handles = this.diceHandles;
     if (!handles || !this.camera) return null;
     this.cancelEntry(this.diceAnim);
@@ -1660,7 +1694,8 @@ export class StageController implements StageApi {
     const pos = new THREE.Vector3();
     const q = new THREE.Quaternion();
     const clock = { t: 0 };
-    let nextSound = 0.08;
+    const beatS = (Math.PI * 2) / SHAKE_BEAT;
+    let nextSound = beatS / 2;
     const { entry } = this.startTimeline((tl) => {
       tl.to(clock, {
         t: 1,
@@ -1668,16 +1703,16 @@ export class StageController implements StageApi {
         ease: 'none',
         onUpdate: () => {
           const t = (performance.now() - start) / 1000;
-          const lift = Math.min(1, t / 0.26);
+          const lift = Math.min(1, t / 0.38);
           const k = lift * lift * (3 - 2 * lift);
           for (let i = 0; i < 2; i++) {
-            if (!this.handPose(i, t, pos, q)) return;
+            if (!this.handPose(i, t, table, pos, q)) return;
             const h = handles[i]!;
             h.root.position.lerpVectors(from[i]!.p, pos, k);
             h.die.quaternion.slerpQuaternions(from[i]!.q, q, k);
           }
           if (t >= nextSound) {
-            nextSound = t + 0.19;
+            nextSound = t + beatS;
             this.diceSound?.('shake');
           }
         },
@@ -1736,7 +1771,7 @@ export class StageController implements StageApi {
     });
   }
 
-  async rollDice(dice: [number, number], _playerId: PlayerId, opts?: { inJail?: boolean }): Promise<void> {
+  async rollDice(dice: [number, number], playerId: PlayerId, opts?: { inJail?: boolean }): Promise<void> {
     if (!this.active) return;
     const handles = this.diceHandles;
     if (!handles) return;
@@ -1784,10 +1819,24 @@ export class StageController implements StageApi {
       return;
     }
 
-    // 1) in mano: se il tasto li stava già agitando si prosegue da lì, altrimenti si raccolgono ora
+    // 1) in mano: se il tasto li stava già agitando si prosegue da lì, altrimenti si raccolgono ora.
+    //    Il primo piano è solo di chi tira; gli altri li vedono agitarsi sul tabellone, da dove partiranno.
     let shake = this.shaking && this.shaking.entry === this.diceAnim ? this.shaking : null;
     if (!shake) {
-      this.startShake();
+      let table: HandAnchor | null = null;
+      if (playerId !== this.myId) {
+        const run = Math.max(plan.throws[0].end.x, plan.throws[1].end.x) + 0.3;
+        table = {
+          position: new THREE.Vector3(
+            (ends[0].x + ends[1].x) / 2 - Math.cos(heading) * run,
+            ends[0].y + TABLE_SHAKE_Y,
+            (ends[0].z + ends[1].z) / 2 + Math.sin(heading) * run,
+          ),
+          // -Z locale (avanti) lungo la direzione del lancio
+          quaternion: new THREE.Quaternion().setFromAxisAngle(UP, heading - Math.PI / 2),
+        };
+      }
+      this.startShake(table);
       shake = this.shaking;
     }
     if (shake) {
@@ -2174,6 +2223,8 @@ export class StageController implements StageApi {
     this.deedState.pop = 1;
     this.deedState.alpha = 1;
     this.deedState.rise = 0;
+    this.deedState.side = 0;
+    this.deedState.stamp = 0;
     const h = this.deedHandle;
     if (h) {
       h.group.visible = false;
@@ -2230,6 +2281,8 @@ export class StageController implements StageApi {
     h.group.visible = true;
 
     const st = this.deedState;
+    st.side = 0;
+    st.stamp = 0;
     const factor = this.speedFactor();
     if (factor === 0) {
       st.pop = 1;
@@ -2297,15 +2350,13 @@ export class StageController implements StageApi {
     await promise;
     if (this.deedAnimEntry === entry) this.deedAnimEntry = null;
     if (superseded) return;
-    this.deedVisible = false;
-    this.deedSpace = null;
-    st.pop = 1;
-    st.alpha = 1;
-    st.rise = 0;
-    h.group.visible = false;
+    this.hideDeedInstant();
   }
 
-  /** Transient zoom on a freshly acquired contract (same reading slot, pops in, holds, fades out). */
+  /**
+   * Contratto appena comprato. Se è già aperto al centro scivola di lato da dov'è, altrimenti entra
+   * direttamente dal bordo: non riappare mai al centro. Di lato riceve il timbro "Acquistato!" ed esce.
+   */
   async showDeed(spaceIndex: number, playerId: PlayerId): Promise<void> {
     void playerId;
     if (!this.active) return;
@@ -2313,17 +2364,17 @@ export class StageController implements StageApi {
     const cam = this.camera;
     if (!h || !cam) return;
     const space = clampSpace(spaceIndex);
+    const alreadyOpen = this.deedVisible && this.deedSpace === space;
     this.cancelEntry(this.deedAnimEntry);
     this.deedAnimEntry = null;
     this.deedPersistent = false;
     this.deedVisible = false;
     const factor = this.speedFactor();
-    if (factor === 0) {
+    const tex = factor === 0 ? null : this.getDeedTexture(space);
+    if (!tex) {
       this.hideDeedInstant();
       return;
     }
-    const tex = this.getDeedTexture(space);
-    if (!tex) return;
 
     const s = factor;
     h.mat.map = tex;
@@ -2332,26 +2383,21 @@ export class StageController implements StageApi {
     this.deedVisible = true;
     h.group.visible = true;
     const st = this.deedState;
-    st.pop = 0.86;
-    st.alpha = 0;
-    st.rise = -0.28;
+    st.stamp = 0;
+    if (!alreadyOpen) {
+      st.pop = 1;
+      st.alpha = 0;
+      st.rise = 0;
+      st.side = 1.3;
+    }
 
     let superseded = false;
     const { promise, entry } = this.startTimeline(
       (tl) => {
-        const inDur = 0.36 * s;
-        tl.to(st, { pop: 1, alpha: 1, rise: 0, duration: inDur, ease: 'back.out(1.4)' }, 0);
-        const holdDur = 1.65 * s;
-        tl.to(st, { rise: 0.03, duration: holdDur * 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 }, inDur);
-        const outAt = inDur + holdDur;
-        tl.to(st, { alpha: 0, pop: 0.94, rise: -0.12, duration: 0.32 * s, ease: 'power2.in' }, outAt);
-        tl.call(
-          () => {
-            h.group.visible = false;
-          },
-          undefined,
-          outAt + 0.32 * s,
-        );
+        const slide = 0.6 * s;
+        tl.to(st, { side: 1, pop: 1, alpha: 1, rise: 0, duration: slide, ease: alreadyOpen ? 'power3.inOut' : 'power3.out' }, 0);
+        tl.to(st, { stamp: 1, duration: 0.3 * s, ease: 'back.out(2)' }, slide);
+        tl.to(st, { side: 1.3, alpha: 0, duration: 0.35 * s, ease: 'power2.in' }, slide + 1.5 * s);
       },
       () => {
         superseded = true;
@@ -2361,12 +2407,7 @@ export class StageController implements StageApi {
     await promise;
     if (this.deedAnimEntry === entry) this.deedAnimEntry = null;
     if (superseded) return;
-    this.deedVisible = false;
-    this.deedSpace = null;
-    st.pop = 1;
-    st.alpha = 1;
-    st.rise = 0;
-    h.group.visible = false;
+    this.hideDeedInstant();
   }
 
   /* ===================================================================================== */
