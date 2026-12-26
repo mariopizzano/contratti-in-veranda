@@ -3,9 +3,11 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  COLOR_GROUP_IDS,
   DEFAULT_ROOM_SETTINGS,
   PLAYER_COLORS,
   TOKEN_IDS,
+  type ColorGroupId,
   type GameCommand,
   type GameEvent,
   type GameState,
@@ -1106,6 +1108,79 @@ export class RoomManager {
     }
     this.save(room);
     return ok({ room, events: result.events, finished, summary });
+  }
+
+  /**
+   * Strumento amministrativo (console/host): assegna tutte le strade di un gruppo colore
+   * al giocatore indicato. Se `group` è omesso ne sceglie uno a caso tra quelli non ancora
+   * completi per il giocatore. Non muove denaro: case e ipoteche restano sulla casella.
+   */
+  grantMonopoly(
+    code: string,
+    actorId: PlayerId | null,
+    targetPlayerId: PlayerId,
+    group?: ColorGroupId,
+  ): OpResult<{
+    room: RoomRecord;
+    group: ColorGroupId;
+    groupName: string;
+    spaces: Array<{ index: number; name: string }>;
+    events: GameEvent[];
+  }> {
+    const room = this.get(code);
+    if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
+    if (actorId !== null) {
+      if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+      if (room.hostId !== actorId && room.originalHostId !== actorId) {
+        return fail('NOT_HOST', 'Solo l\'host può assegnare un monopolio.');
+      }
+    }
+    if (room.status !== 'playing' || !room.game) return fail('NOT_PLAYING', 'La partita non è in corso.');
+    const theme = getTheme(room.game.themeId);
+    if (!theme) return fail('INVALID_SETTINGS', 'Tema non disponibile.');
+    const grant = this.engine.grantMonopoly;
+    if (!grant) return fail('ENGINE_ERROR', 'Motore di gioco non aggiornato per l\'assegnazione del monopolio.');
+    const target = room.game.players.find((p) => p.id === targetPlayerId);
+    if (!target) return fail('PLAYER_NOT_FOUND', 'Giocatore non trovato nella stanza.');
+
+    let chosen = group;
+    if (chosen === undefined) {
+      const game = room.game;
+      const candidates = COLOR_GROUP_IDS.filter((candidate) => {
+        const streets = theme.spaces.filter((s) => s.type === 'street' && s.group === candidate);
+        return streets.length > 0 && streets.some((s) => game.properties[s.index]?.owner !== targetPlayerId);
+      });
+      if (candidates.length === 0) {
+        return fail('ALREADY_COMPLETE', 'Il giocatore possiede già tutti i gruppi disponibili.');
+      }
+      chosen = candidates[Math.floor(Math.random() * candidates.length)]!;
+    }
+
+    let result: ReturnType<GameEngineApi['applyCommand']>;
+    try {
+      result = grant.call(this.engine, room.game, targetPlayerId, chosen, theme);
+    } catch (err) {
+      this.logger.error({ code: room.code, err: describeError(err) }, 'grantMonopoly del motore fallito');
+      return fail('ENGINE_ERROR', 'Errore del motore di gioco.');
+    }
+    if (!result.ok) return fail(result.code, result.message);
+
+    const previousLog = room.eventLog;
+    room.game = result.state;
+    const nextLog = [...previousLog, ...result.events];
+    room.eventLog = nextLog.length > MAX_EVENT_LOG ? nextLog.slice(-MAX_EVENT_LOG) : nextLog;
+    if (!room.game) return fail('ENGINE_ERROR', 'Stato di gioco non disponibile.');
+    const streets = theme.spaces.filter((s) => s.type === 'street' && s.group === chosen);
+    const groupName = theme.groups[chosen]?.name ?? chosen;
+    this.touch(room);
+    this.save(room);
+    return ok({
+      room,
+      group: chosen,
+      groupName,
+      spaces: streets.map((space) => ({ index: space.index, name: space.name })),
+      events: result.events,
+    });
   }
 
   pause(code: string, actorId: PlayerId, paused: boolean): OpResult<{ room: RoomRecord }> {

@@ -94,6 +94,7 @@ const EVENT_LABELS: Partial<Record<GameEvent['type'], string>> = {
   MoneyTransferred: 'Pagamento',
   PropertyOffered: 'Proprietà disponibile',
   PropertyBought: 'Proprietà acquistata',
+  PropertiesGranted: 'Monopolio assegnato',
   AuctionStarted: 'Asta avviata',
   BidPlaced: 'Offerta',
   BidPassed: 'Passo',
