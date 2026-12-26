@@ -8,7 +8,7 @@ import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import path from 'node:path';
-import { API, type AccountInfo, type PlayerId, type SessionInfo } from '@monopoly/protocol';
+import { API, type AccountInfo, type ColorGroupId, type PlayerId, type SessionInfo } from '@monopoly/protocol';
 import { resolveConfig, type ServerConfig, type ServerConfigOverrides } from './config.js';
 import { recordMatchSummary, resolveAccountInfo } from './hooks.js';
 import {
@@ -227,7 +227,7 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
     const debugErrorStatus = (code: string): number => {
       if (code === 'ROOM_NOT_FOUND' || code === 'PLAYER_NOT_FOUND') return 404;
       if (code === 'NOT_HOST' || code === 'NOT_IN_ROOM') return 403;
-      if (code === 'INVALID_DICE' || code === 'INVALID_CREDITOR') return 400;
+      if (code === 'INVALID_DICE' || code === 'INVALID_CREDITOR' || code === 'INVALID_GROUP') return 400;
       if (code === 'ENGINE_ERROR') return 500;
       return 409;
     };
@@ -339,6 +339,63 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
         events: result.value.events.map((event) => event.type),
         finished: result.value.finished,
         seq: result.value.room.game?.seq ?? null,
+      });
+    });
+
+    app.post('/api/debug/room/:code/monopoly', async (request, reply) => {
+      const auth = resolveDebugActor(request);
+      if (!auth.ok) return reply.code(auth.status).send({ ok: false, code: auth.code, message: auth.message });
+      const code = debugCode(request);
+      if (!code) return reply.code(404).send({ ok: false, code: 'ROOM_NOT_FOUND', message: 'Stanza non trovata.' });
+      const room = rooms.get(code);
+      if (!room) return reply.code(404).send({ ok: false, code: 'ROOM_NOT_FOUND', message: 'Stanza non trovata.' });
+      const body = asRecord(request.body);
+      const rawPlayerId = body?.playerId;
+      const rawName = body?.name;
+      const normName = (value: string): string => value.trim().toLowerCase();
+      const target = room.players.find(
+        (p) =>
+          (typeof rawPlayerId === 'string' && p.id === rawPlayerId) ||
+          (typeof rawName === 'string' && normName(p.name) === normName(rawName)),
+      );
+      if (!target) {
+        return reply.code(404).send({ ok: false, code: 'PLAYER_NOT_FOUND', message: 'Giocatore non trovato nella stanza.' });
+      }
+      const rawGroup = body?.group;
+      if (rawGroup !== undefined && (typeof rawGroup !== 'string' || rawGroup.trim() === '')) {
+        return reply.code(400).send({
+          ok: false,
+          code: 'INVALID_GROUP',
+          message: 'Il gruppo deve essere un id colore valido (es. "brown", "lightblue", ...).',
+        });
+      }
+      const group = typeof rawGroup === 'string' ? (rawGroup.trim() as ColorGroupId) : undefined;
+      const result = rooms.grantMonopoly(code, auth.actorId, target.id, group);
+      if (!result.ok) {
+        return reply.code(debugErrorStatus(result.code)).send({ ok: false, code: result.code, message: result.message });
+      }
+      sockets.refreshRoom(code);
+      request.log.info(
+        {
+          code,
+          actor: auth.actorId ?? 'console-locale',
+          player: target.name,
+          group: result.value.group,
+          seq: result.value.room.game?.seq ?? null,
+        },
+        'Monopolio assegnato (DEBUG_DICE)',
+      );
+      return reply.send({
+        ok: true,
+        code,
+        player: target.name,
+        playerId: target.id,
+        group: result.value.group,
+        groupName: result.value.groupName,
+        spaces: result.value.spaces,
+        events: result.value.events.map((event) => event.type),
+        seq: result.value.room.game?.seq ?? null,
+        message: `Monopolio ${result.value.groupName} assegnato a ${target.name}: ${result.value.spaces.map((s) => s.name).join(', ')}.`,
       });
     });
   }

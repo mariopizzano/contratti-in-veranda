@@ -3,12 +3,14 @@ import {
   createGame,
   filterEventsForViewer,
   forceBankruptcy,
+  grantMonopoly,
   netWorth,
   viewFor,
   type CommandResult,
   type CreateGameInput,
 } from '@monopoly/game-engine';
 import type {
+  ColorGroupId,
   GameCommand,
   GameEvent,
   GameState,
@@ -31,6 +33,13 @@ export interface GameEngineApi {
     creditorId: PlayerId | 'bank',
     theme: Theme,
   ): CommandResult;
+  /** Strumento amministrativo opzionale (console/host): assegna un gruppo colore completo. */
+  grantMonopoly?(
+    state: GameState,
+    targetPlayerId: PlayerId,
+    group: ColorGroupId,
+    theme: Theme,
+  ): CommandResult;
   viewFor(state: GameState, viewerId: PlayerId | null): GameView;
   filterEventsForViewer(events: GameEvent[], viewerId: PlayerId | null): GameEvent[];
   netWorth(state: GameState, playerId: PlayerId, theme: Theme): number;
@@ -40,6 +49,7 @@ export const defaultEngine: GameEngineApi = {
   createGame,
   applyCommand,
   forceBankruptcy,
+  grantMonopoly,
   viewFor,
   filterEventsForViewer,
   netWorth,

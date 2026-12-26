@@ -299,6 +299,12 @@ export function humanizeEvent(event: GameEvent, theme: Theme, view: GameView | n
     case 'PropertyBought':
       return `${playerName(view, event.playerId)} acquista ${spaceName(theme, event.spaceIndex)} per ${money(event.price, theme)}${event.viaAuction ? " all'asta" : ''}.`;
 
+    case 'PropertiesGranted': {
+      const name = playerName(view, event.playerId);
+      const spaces = Array.isArray(event.spaceIndices) ? event.spaceIndices.map((index) => spaceName(theme, index)).join(', ') : '';
+      return `${name} riceve il monopolio${spaces ? `: ${spaces}` : ''}.`;
+    }
+
     case 'AuctionStarted': {
       const bidders = Array.isArray(event.bidders) ? event.bidders.length : 0;
       const who = bidders > 0 ? `, ${bidders} ${bidders === 1 ? 'partecipante' : 'partecipanti'}` : '';

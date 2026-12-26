@@ -1849,3 +1849,52 @@ export function forceBankruptcy(
 
 /** Utilità interna riesportata per i test: tipo evento senza seq. */
 export type { EventInput };
+
+/**
+ * Strumento amministrativo (console/host): assegna al giocatore indicato tutte le strade
+ * del gruppo colore scelto, senza movimenti di denaro. Case e ipoteche restano sulla casella.
+ * Disponibile solo tra un turno e l'altro (`awaiting_roll` / `awaiting_end_turn`).
+ */
+export function grantMonopoly(
+  state: GameState,
+  targetPlayerId: PlayerId,
+  group: ColorGroupId,
+  theme: Theme,
+): CommandResult {
+  try {
+    const draft = cloneJson(state);
+    draft.resume = draft.resume ?? null;
+    draft.debtQueue = draft.debtQueue ?? [];
+    if (draft.phase === 'game_over') {
+      throw new EngineError('WRONG_PHASE', 'La partita è terminata');
+    }
+    if (draft.phase !== 'awaiting_roll' && draft.phase !== 'awaiting_end_turn') {
+      throw new EngineError('WRONG_PHASE', `Assegnazione del monopolio non disponibile nella fase '${draft.phase}'`);
+    }
+    const target = requirePlayer(draft, targetPlayerId);
+    if (target.bankrupt) throw new EngineError('INVALID_COMMAND', 'Il giocatore è fallito');
+    const groupSpaces = theme.spaces.filter((s) => s.type === 'street' && s.group === group);
+    if (groupSpaces.length === 0) {
+      throw new EngineError('INVALID_GROUP', `Gruppo colore '${String(group)}' non valido`);
+    }
+    for (const space of groupSpaces) {
+      const prop = draft.properties[space.index];
+      if (!prop) throw new EngineError('INVALID_SPACE', `Proprietà mancante per la casella ${space.index}`);
+      prop.owner = target.id;
+    }
+    const events: GameEvent[] = [];
+    emit(draft, events, {
+      type: 'PropertiesGranted',
+      playerId: target.id,
+      group,
+      spaceIndices: groupSpaces.map((space) => space.index),
+    });
+    return { ok: true, state: draft, events };
+  } catch (error) {
+    if (error instanceof EngineError) {
+      return { ok: false, code: error.code, message: error.message };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, code: 'INVALID_COMMAND', message: `Comando non valido: ${message}` };
+  }
+}

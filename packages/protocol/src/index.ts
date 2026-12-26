@@ -578,6 +578,14 @@ export interface PropertyBoughtEvent extends EventBase {
   viaAuction: boolean;
 }
 
+/** Strumento amministrativo (console/host): tutte le strade di un gruppo passano a un giocatore. */
+export interface PropertiesGrantedEvent extends EventBase {
+  type: 'PropertiesGranted';
+  playerId: PlayerId;
+  group: ColorGroupId;
+  spaceIndices: number[];
+}
+
 export interface AuctionStartedEvent extends EventBase {
   type: 'AuctionStarted';
   spaceIndex: number;
@@ -760,6 +768,7 @@ export type GameEvent =
   | MoneyTransferredEvent
   | PropertyOfferedEvent
   | PropertyBoughtEvent
+  | PropertiesGrantedEvent
   | AuctionStartedEvent
   | BidPlacedEvent
   | BidPassedEvent
