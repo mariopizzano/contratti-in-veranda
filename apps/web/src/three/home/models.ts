@@ -57,7 +57,8 @@ export function railingGeometry(): THREE.BufferGeometry {
       });
     }
     for (const t of [0, 0.5, 1]) {
-      p.add(put(box(1, RAIL_TOP_Y - FLOOR_Y + 0.35, 1), lerp(x0, x1, t), (RAIL_TOP_Y + FLOOR_Y) / 2 + 0.1, lerp(z0, z1, t)), WHITE, { shade: 0.18 });
+      // più larghi dei pali del pergolato (1×1) con cui coincidono agli angoli: facce complanari sfarfallano
+      p.add(put(box(1.12, RAIL_TOP_Y - FLOOR_Y + 0.35, 1.12), lerp(x0, x1, t), (RAIL_TOP_Y + FLOOR_Y) / 2 + 0.1, lerp(z0, z1, t)), WHITE, { shade: 0.18 });
       p.add(put(box(1.3, 0.24, 1.3), lerp(x0, x1, t), RAIL_TOP_Y + 0.4, lerp(z0, z1, t)), WHITE);
     }
   };
@@ -67,7 +68,8 @@ export function railingGeometry(): THREE.BufferGeometry {
   run(13, north, east, north);
   run(west, north, west, south);
   run(east, north, east, south);
-  for (let i = 0; i < 2; i++) p.add(box(8, 0.5, 1.9, { at: [9, FLOOR_Y - 0.35 - i * 0.45, north - 1 - i * 1.5] }), '#a8764c', { vary: 0.1 });
+  // il primo gradino entra nel bordo dell'impalcato: a filo le due facce sfarfallerebbero
+  for (let i = 0; i < 2; i++) p.add(box(8, 0.5, 1.9, { at: [9, FLOOR_Y - 0.35 - i * 0.45, north - 1.15 - i * 1.5] }), '#a8764c', { vary: 0.1 });
   // bordo dell'impalcato
   p.add(box(east - west + 1, 1.1, 0.4, { at: [0, FLOOR_Y - 0.56, north - 0.25] }), WHITE, { shade: 0.3 });
   p.add(box(east - west + 1, 1.1, 0.4, { at: [0, FLOOR_Y - 0.56, south + 0.25] }), WHITE, { shade: 0.3 });
@@ -304,9 +306,8 @@ export function gardenGeometry(leaves: number): THREE.BufferGeometry {
     const n = Math.round(len / 1.62);
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const g = new THREE.ShapeGeometry(post);
-      const back = g.clone().rotateY(Math.PI);
-      for (const f of [g, back]) p.add(put(f, lerp(x0, x1, t), LAWN_Y + p.rnd() * 0.25, lerp(z0, z1, t), yaw), '#a08a7c', { shade: 0.3, vary: 0.2 });
+      // assi con spessore vero: due facce complanari con luce diversa sfarfallano quando la camera si muove
+      p.add(put(slab(post, 0.24, 0), lerp(x0, x1, t), LAWN_Y + p.rnd() * 0.25, lerp(z0, z1, t), yaw), '#a08a7c', { shade: 0.3, vary: 0.2 });
     }
   };
   fence(-FENCE, -FENCE, FENCE, -FENCE);

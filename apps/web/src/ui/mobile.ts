@@ -7,6 +7,11 @@ export function isPhone(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
 }
 
+/** Telefono o tablet: si gioca col dito. */
+export function isTouch(): boolean {
+  return isPhone() || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+}
+
 /** Vibrazione breve dove esiste (Android); altrove non fa nulla. */
 export function haptic(pattern: number | number[]): void {
   try {

@@ -360,6 +360,33 @@ describe('reading slot (card / deed)', () => {
     expect(controller.isDeedShown()).toBe(false);
   });
 
+  it('il contratto comprato scivola di lato dal centro e non riappare; se era chiuso entra dal bordo', async () => {
+    for (const open of [true, false]) {
+      const { controller } = makeController(1);
+      controller.attachDeed(makeDeedHandle());
+      if (open) await controller.openDeed(5);
+      const st = controller.deedState;
+      let done = false;
+      const seen: Array<{ side: number; alpha: number; stamp: number }> = [];
+      const shown = controller.showDeed(5, 'p1').then(() => void (done = true));
+      seen.push({ ...st });
+      while (!done) {
+        await new Promise((r) => setTimeout(r, 25));
+        if (!done) seen.push({ ...st });
+      }
+      await shown;
+      expect(seen[0]!.alpha).toBe(open ? 1 : 0);
+      expect(seen[0]!.side).toBe(open ? 0 : 1.3);
+      // arrivato di lato non torna più verso il centro
+      const at = seen.findIndex((x) => x.side >= 0.999);
+      expect(seen.slice(at).every((x) => x.side >= 0.999)).toBe(true);
+      if (!open) expect(seen.every((x) => x.side >= 0.999)).toBe(true);
+      expect(Math.max(...seen.map((x) => x.stamp))).toBeGreaterThanOrEqual(1);
+      expect(controller.isDeedShown()).toBe(false);
+      expect(st).toMatchObject({ pop: 1, alpha: 1, rise: 0, side: 0, stamp: 0 });
+    }
+  });
+
   it('presentCard and openDeed are mutually exclusive in the slot', async () => {
     const { controller, theme } = makeController();
     const card = makeCardHandle();
@@ -586,6 +613,26 @@ describe('dadi in mano e lancio', () => {
     expect(sounds.at(-1)).toBe('land');
     await controller.rollDice([6, 6], 'p1', { inJail: true });
     expect(dice.map((d) => topValue(d.die))).toEqual([6, 6]);
+  });
+
+  it('il primo piano è solo di chi tira: gli altri vedono i dadi agitarsi sul tabellone', async () => {
+    for (const [roller, close] of [['me', true], ['altro', false]] as const) {
+      const { controller, cam, dice } = setup(1);
+      controller.setMyId('me');
+      const done = controller.rollDice([3, 4], roller);
+      await wait(600);
+      for (const d of dice) {
+        if (close) {
+          expect(d.root.position.distanceTo(cam.getView().position)).toBeLessThan(7);
+        } else {
+          expect(d.root.position.distanceTo(cam.getView().position)).toBeGreaterThan(10);
+          expect(d.root.position.y).toBeLessThan(DICE_SPOTS[0].y + 2);
+          expect(Math.hypot(d.root.position.x, d.root.position.z)).toBeLessThan(9);
+        }
+      }
+      await done;
+      expect(dice.map((d) => topValue(d.die))).toEqual([3, 4]);
+    }
   });
 
   it('senza animazioni il risultato è immediato e la pressione non sposta nulla', async () => {

@@ -579,11 +579,13 @@ export function createDirector(options?: Partial<DirectorOptions>): AnimationDir
       }
 
       case 'PropertyBought': {
-        if (!(await ensureDeedClosed(ctx))) return null;
+        // Il contratto già aperto non si chiude per riapparire: scivola di lato e lascia libero il centro.
         playSfx('card');
         if (!(await ctx.call((stage) => stage.showDeed(event.spaceIndex, event.playerId)))) {
           return null;
         }
+        deedOpen = false;
+        deedSpace = null;
         return [present()];
       }
 
