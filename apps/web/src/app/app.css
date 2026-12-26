@@ -1,0 +1,132 @@
+/* Shell dell'app: Stage 3D sotto, UI sopra. Proprietà del lead. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-page);
+  overflow: hidden;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--c-surface);
+}
+
+.app-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.app-stage > div,
+.app-stage > div > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.app-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: none;
+}
+
+.app-ui {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Schermate piene (home, lobby, account, caricamento) ricevono i click. */
+.app-ui .ui-screen,
+.app-ui .account-page,
+.app-ui .route-loading {
+  pointer-events: auto;
+}
+
+/*
+ * Home e lobby possono essere più alte del viewport (form di creazione, impostazioni).
+ * Il body è bloccato per non far scorrere la scena 3D: ogni schermata piena è quindi
+ * un contenitore di scroll autonomo che occupa esattamente il viewport.
+ */
+.app-ui .ui-screen {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* L'HUD è un overlay a pointer-events: none; i suoi controlli riattivano gli eventi. */
+.app-ui .ui-hud {
+  pointer-events: none;
+}
+
+/* Toast globali e banner devono restare cliccabili sopra ogni schermata. */
+.ui-global-overlays {
+  pointer-events: none;
+}
+
+.ui-global-overlays button,
+.ui-global-overlays a,
+.ui-global-overlays .ui-alert {
+  pointer-events: auto;
+}
+
+.route-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+.route-loading__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 34px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  box-shadow: 0 30px 70px -30px color-mix(in srgb, var(--c-shadow) 18%, transparent);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.95rem;
+}
+
+.route-loading .spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  border-top-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+  animation: app-spin 0.9s linear infinite;
+}
+
+@keyframes app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading .spinner {
+    animation: none;
+  }
+}

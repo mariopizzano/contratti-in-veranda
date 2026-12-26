@@ -1,0 +1,51 @@
+/* ==========================================================================
+   TAVOLOZZA — unico punto in cui sono definiti i colori chiari e scuri.
+   `light-dark(chiaro, scuro)` segue `color-scheme`: automatico dal dispositivo,
+   oppure forzato da `data-theme` su <html> (scelta dell'utente nel menu).
+   Carte e contratti sono "carta": restano chiari anche col tema scuro.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --c-page: light-dark(#f6efe4, #1b1512);
+  --c-surface: light-dark(#fffdf8, #2a211c);
+  --c-surface-2: light-dark(#f8f1e6, #362b25);
+
+  --c-ink: light-dark(#2a211b, #f8f0e6);
+  --c-ink-2: light-dark(#453930, #e3d6c8);
+  --c-ink-3: light-dark(#5f5146, #c6b6a6);
+  --c-ink-4: light-dark(#6d5e52, #b3a292);
+
+  --c-accent: light-dark(#0d7a52, #12805a);
+  --c-accent-line: light-dark(#0d7a52, #3fbf8c);
+  --c-accent-text: light-dark(#0b6b47, #62d3a4);
+  --c-accent-soft: light-dark(#e8f1e2, #1f3a2e);
+
+  --c-danger: light-dark(#c5352a, #c5352a);
+  --c-danger-text: light-dark(#b3261e, #ff9d93);
+  --c-danger-soft: light-dark(#fdecea, #402321);
+  --c-warn-text: light-dark(#8a5300, #f1c069);
+
+  --c-mark: light-dark(#2a211b, #f8f0e6);
+  --c-mark-ink: light-dark(#fffdf8, #2a211b);
+  --c-shadow: light-dark(#3a2415, #000000);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+.deed-card,
+.deed-fallback,
+.mini-deed,
+.deed-details,
+.die,
+.theme-option__preview {
+  color-scheme: light;
+  color: var(--c-ink);
+}

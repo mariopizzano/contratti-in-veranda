@@ -1,0 +1,1417 @@
+/* ==========================================================================
+   Lobby — ticket invito, medaglie giocatori, dock e impostazioni host
+   ========================================================================== */
+
+.ui-lobby {
+  display: flex;
+  flex-direction: column;
+}
+
+.lobby-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: 1320px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(16px, 2.2vw, 28px) clamp(20px, 3.8vw, 48px) 30px;
+}
+
+.lobby-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 18px;
+}
+
+.lobby-alerts--center {
+  width: min(560px, 100%);
+  margin: 14px auto 0;
+}
+
+.lobby-footer {
+  margin-top: 28px;
+}
+
+.lobby-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+.lobby-status-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  box-shadow: 0 0 0 4px rgba(63, 155, 107, 0.06);
+}
+
+/* ---------------------------- Ticket d'invito ----------------------------- */
+
+.ui-lobby .lobby-ticket {
+  position: relative;
+  padding: 0;
+  border-radius: 26px;
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+  box-shadow: 0 26px 56px -30px color-mix(in srgb, var(--c-shadow) 17%, transparent);
+  overflow: hidden;
+}
+
+.lobby-ticket__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 34px 24px;
+}
+
+.lobby-code-card__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-ticket__kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.lobby-ticket__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+.lobby-ticket__badge svg {
+  color: var(--c-ink-3);
+}
+
+.ui-lobby .lobby-code {
+  max-width: 100%;
+  margin: 10px 0 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.52rem, 5.376vw, 4.032rem);
+  line-height: 0.92;
+  letter-spacing: 0.2em;
+  color: var(--c-ink);
+  text-shadow: 0 8px 30px color-mix(in srgb, var(--c-accent-line) 4%, transparent);
+  white-space: nowrap;
+}
+
+.lobby-code__hint {
+  max-width: 58ch;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--c-ink-2);
+}
+
+.lobby-ticket__seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  min-width: 146px;
+  padding: 10px 14px 12px;
+  border-left: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.lobby-ticket__seal-ring {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong), 0 12px 24px -12px color-mix(in srgb, var(--c-shadow) 16%, transparent);
+}
+
+.lobby-ticket__seal-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink);
+}
+
+.lobby-ticket__seal-sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink-3);
+}
+
+.lobby-ticket__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 34px 20px;
+  border-top: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
+}
+
+.lobby-ticket__notch {
+  position: absolute;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-surface);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.lobby-ticket__notch--left {
+  left: -9px;
+}
+
+.lobby-ticket__notch--right {
+  right: -9px;
+}
+
+.lobby-ticket__link-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-link-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--c-shadow) 4.8%, transparent);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.lobby-link-pill:hover {
+  border-color: var(--c-accent-line);
+  background: var(--c-surface);
+}
+
+.lobby-link-pill__icon {
+  flex: none;
+  color: var(--c-ink-3);
+}
+
+.lobby-link-pill__copy {
+  flex: none;
+  color: var(--c-ink-2);
+}
+
+.ui-lobby .lobby-invite__url {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.79rem;
+  line-height: 1.3;
+  color: var(--c-ink);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.lobby-ticket__link-caption {
+  display: block;
+  margin: 6px 0 0 15px;
+  font-size: 0.72rem;
+  color: var(--c-ink-3);
+}
+
+.lobby-code-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: none;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lobby-ticket__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.lobby-ticket__buttons .btn {
+  min-height: 50px;
+  padding-inline: 18px;
+}
+
+.ui-lobby .lobby-copied-btn {
+  color: var(--c-ink);
+  border-color: color-mix(in srgb, var(--c-accent-line) 45%, transparent);
+  background: var(--c-surface-2);
+}
+
+.lobby-copy-error,
+.lobby-share-notice {
+  max-width: 340px;
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+
+.lobby-copy-error {
+  color: var(--c-danger-text);
+}
+
+.lobby-share-notice {
+  color: var(--c-ink);
+}
+
+/* -------------------------------- Griglia --------------------------------- */
+
+.lobby-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(0, 0.92fr);
+  gap: clamp(18px, 2.1vw, 26px);
+  align-items: start;
+}
+
+.lobby-primary-col,
+.lobby-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ui-lobby .lobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(20px, 2.1vw, 27px);
+  border-radius: 24px;
+}
+
+.lobby-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.lobby-card__head > div {
+  min-width: 0;
+}
+
+.lobby-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+/* ---------------------- Posti a tavola: tessere player --------------------- */
+
+.ui-lobby .lobby-players {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ui-lobby .lobby-player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 212px;
+  padding: 26px 11px 14px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+  text-align: center;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ui-lobby .lobby-player:has(.lobby-kick) {
+  padding-top: 44px;
+}
+
+.ui-lobby .lobby-player.is-me {
+  border-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background:
+    var(--c-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent-line) 4%, transparent), 0 16px 32px -24px color-mix(in srgb, var(--c-accent-line) 13%, transparent);
+}
+
+.ui-lobby .lobby-player.is-offline {
+  opacity: 0.76;
+  border-style: dashed;
+}
+
+.lobby-player__seat {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  font-family: var(--font-display);
+  font-size: 0.798rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--c-ink-3);
+}
+
+.ui-lobby .lobby-kick {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--c-ink-2);
+}
+
+.ui-lobby .lobby-kick:hover {
+  color: var(--c-danger-text);
+  background: color-mix(in srgb, var(--c-danger-text) 10%, transparent);
+}
+
+.player-token-medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 78px;
+  height: 78px;
+  padding: 4px;
+  border-radius: 50%;
+  background: none;
+}
+
+.ui-lobby .player-token {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--c-surface);
+  border: 3px solid var(--pc, color-mix(in srgb, var(--c-ink) 18%, transparent));
+  color: var(--c-ink);
+  box-shadow: inset 0 2px 8px color-mix(in srgb, var(--c-shadow) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--c-accent-line) 5.6%, transparent);
+}
+
+.player-token svg {
+  width: 33px;
+  height: 33px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+}
+
+.lobby-player__info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  gap: 2px;
+}
+
+.lobby-player__name-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.lobby-player__name {
+  display: block;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 1.092rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--c-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-player__token-name {
+  max-width: 100%;
+  font-size: 0.73rem;
+  line-height: 1.3;
+  color: var(--c-ink-2);
+  overflow-wrap: break-word;
+}
+
+.lobby-player__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.lobby-player__badges .tag {
+  font-size: 0.56rem;
+  padding: 3px 7px;
+  letter-spacing: 0.01em;
+}
+
+.ui-lobby .tag--waiting {
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  color: var(--c-ink-2);
+}
+
+.ui-lobby .tag--host {
+  color: var(--c-ink);
+}
+
+.lobby-open-seats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 1.8%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.lobby-open-seats strong {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.lobby-open-seats__chairs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.lobby-open-seats__chairs i {
+  display: block;
+  width: 9px;
+  height: 14px;
+  border-radius: 5px 5px 2px 2px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+}
+
+.lobby-play-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--c-ink-3);
+}
+
+.lobby-play-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-ink-3);
+}
+
+.lobby-play-note strong {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+/* ----------------------- Dock stato e CTA principale ---------------------- */
+
+.ui-lobby .lobby-action-dock {
+  position: sticky;
+  top: 14px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 19px 20px 20px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+  box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--c-shadow) 17.6%, transparent);
+}
+
+.lobby-action-dock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lobby-action-dock__eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink-3);
+}
+
+.lobby-ready-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.lobby-ready-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+.lobby-ready-pill.is-ready {
+  border-color: color-mix(in srgb, var(--c-accent-line) 34%, transparent);
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-ink) 2.8%, transparent);
+}
+
+.lobby-ready-pill.is-ready i {
+  background: var(--c-accent-soft);
+  box-shadow: 0 0 0 3px rgba(159, 227, 191, 0.036);
+}
+
+.lobby-ready .ui-switch-row {
+  min-height: 68px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+  gap: 12px;
+}
+
+.lobby-ready .ui-switch-row__label {
+  font-size: 0.93rem;
+  color: var(--c-ink);
+}
+
+.lobby-ready .ui-switch-row__desc {
+  font-size: 0.74rem;
+  color: var(--c-ink-3);
+}
+
+.ui-lobby .lobby-ready button.ui-switch {
+  width: 76px;
+  height: 44px;
+}
+
+.ui-lobby .lobby-ready button.ui-switch .ui-switch__thumb {
+  top: 4px;
+  left: 4px;
+  width: 34px;
+  height: 34px;
+}
+
+.ui-lobby .lobby-ready button.ui-switch.is-on .ui-switch__thumb {
+  transform: translateX(33px);
+}
+
+.lobby-start {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 2px;
+}
+
+.lobby-start .btn {
+  min-height: 54px;
+  font-size: 1rem;
+}
+
+.lobby-start__hint {
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+  text-align: center;
+}
+
+.lobby-start__hint.is-blocked {
+  color: var(--c-ink);
+}
+
+.lobby-waiting-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.2%, transparent);
+}
+
+.lobby-waiting-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-ink-3);
+}
+
+.lobby-waiting-note > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lobby-waiting-note strong {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.lobby-waiting-note span {
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.lobby-waiting-note span strong {
+  font-size: inherit;
+  color: var(--c-ink);
+}
+
+.lobby-waiting-note em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+/* ------------------------- Pedina e impostazioni -------------------------- */
+
+.lobby-token-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby-token-card__hint {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.lobby-host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 5%, transparent);
+  color: var(--c-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.lobby-quick-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lobby-adv {
+  padding-top: 4px;
+}
+
+.lobby-rules-fold {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.lobby-rules-fold__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-height: 48px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  list-style: none;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.lobby-rules-fold__summary:hover {
+  background: color-mix(in srgb, var(--c-accent-line) 2.7%, transparent);
+}
+
+.lobby-rules-fold__summary > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+.lobby-rules-fold__meta {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--c-ink-3);
+}
+
+.lobby-rules-fold[open] .lobby-rules-fold__summary {
+  margin-bottom: 4px;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.rules-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.rules-list__row:last-child {
+  border-bottom: 0;
+}
+
+.rules-list__row dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--c-ink-2);
+}
+
+.rules-list__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -3px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+  color: var(--c-ink-3);
+}
+
+.rules-list__icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.rules-list__row dd {
+  margin: 0;
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--c-ink);
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+/* Uscita separata e volutamente sobria */
+.lobby-exit-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.lobby-leave-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--c-ink-3);
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.lobby-leave-btn:hover {
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-accent-line) 3.2%, transparent);
+  border-color: var(--c-accent-line);
+}
+
+/* ----------------------------- Ingresso (join) ---------------------------- */
+
+.lobby-entry-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 4vh, 44px) 0 24px;
+}
+
+.ui-lobby .lobby-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(620px, 100%);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 38px);
+  border-radius: 28px;
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+  text-align: center;
+}
+
+.lobby-entry__crest {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong), 0 16px 28px -16px color-mix(in srgb, var(--c-shadow) 17%, transparent);
+}
+
+.lobby-entry__crest.is-invalid {
+  border-color: color-mix(in srgb, var(--c-danger-text) 35%, transparent);
+  color: var(--c-danger-text);
+  background: var(--c-danger-soft);
+}
+
+.lobby-entry__kicker {
+  justify-content: center;
+}
+
+.ui-lobby .lobby-entry .card-title {
+  font-size: clamp(2.05rem, 4vw, 2.65rem);
+  line-height: 1.02;
+}
+
+.lobby-entry__code-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 100%;
+  margin: 2px auto 0;
+  padding: 8px 22px 8px 26px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+}
+
+.lobby-entry__code {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.932rem, 5.88vw, 2.856rem);
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+.lobby-entry__code-frame > span {
+  font-size: 0.72rem;
+  color: var(--c-danger-text);
+}
+
+.ui-lobby .lobby-entry .card-desc {
+  max-width: 46ch;
+  font-size: 0.91rem;
+  line-height: 1.55;
+  color: var(--c-ink-2);
+  text-align: center;
+}
+
+.ui-lobby .lobby-entry .card-desc strong {
+  color: var(--c-ink);
+}
+
+.lobby-entry__alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+  text-align: left;
+}
+
+.lobby-entry__alerts:empty {
+  display: none;
+}
+
+.lobby-entry .form-stack {
+  width: 100%;
+  margin-top: 4px;
+  text-align: left;
+}
+
+.lobby-entry .form-stack > .btn {
+  min-height: 54px;
+  margin-top: 4px;
+}
+
+.lobby-entry__cta {
+  margin-top: 10px;
+}
+
+.lobby-entry__links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.lobby-entry__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--c-ink-2);
+}
+
+.lobby-entry__back:hover {
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+  color: var(--c-ink);
+}
+
+.lobby-entry__error-hint {
+  max-width: 46ch;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--c-danger-text);
+  text-align: center;
+}
+
+/* ----------------------------- Attesa partita ----------------------------- */
+
+.lobby-waiting {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.ui-lobby .lobby-waiting__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 100%);
+  padding: clamp(26px, 4vw, 40px);
+  text-align: center;
+}
+
+.lobby-waiting__spinner {
+  margin: 6px 0 2px;
+  color: var(--c-ink);
+}
+
+.lobby-waiting__card .card-title {
+  font-size: clamp(2rem, 4vw, 2.5rem);
+}
+
+.lobby-waiting__card .card-desc {
+  max-width: 44ch;
+  color: var(--c-ink-2);
+}
+
+.lobby-waiting__actions {
+  margin-top: 12px;
+}
+
+/* -------------------------------- Responsive ------------------------------ */
+
+@media (max-width: 1140px) {
+  .lobby-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+  }
+
+  .ui-lobby .lobby-players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1020px) {
+  .lobby-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Su tablet/mobile lo stato e l’avvio salgono subito sotto il ticket d’invito. */
+  .lobby-primary-col,
+  .lobby-side-col {
+    display: contents;
+  }
+
+  .ui-lobby .lobby-action-dock {
+    position: relative;
+    top: auto;
+    order: 1;
+    width: 100%;
+  }
+
+  .lobby-players-card {
+    order: 2;
+  }
+
+  .lobby-token-card {
+    order: 3;
+  }
+
+  .lobby-settings,
+  .lobby-rules-card {
+    order: 4;
+  }
+
+  .lobby-play-note {
+    order: 5;
+  }
+
+  .lobby-exit-wrap {
+    order: 6;
+    width: 100%;
+  }
+
+  .ui-lobby .lobby-players {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .lobby-ticket__bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .lobby-code-card__actions,
+  .lobby-ticket__buttons {
+    width: 100%;
+  }
+
+  .lobby-ticket__buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-lobby .lobby-players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .lobby-shell {
+    padding: 14px 13px 24px;
+  }
+
+  .lobby-main {
+    gap: 14px;
+    padding-top: 14px;
+  }
+
+  .lobby-status-chip {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+  }
+
+  .ui-lobby .lobby-ticket {
+    border-radius: 22px;
+  }
+
+  .lobby-ticket__top {
+    gap: 10px;
+    padding: 20px 17px 18px;
+  }
+
+  .lobby-ticket__kicker-row {
+    gap: 7px;
+  }
+
+  .lobby-ticket__kicker-row .luxe-kicker {
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+  }
+
+  .lobby-ticket__badge {
+    font-size: 0.68rem;
+    padding: 4px 8px;
+  }
+
+  .ui-lobby .lobby-code {
+    margin: 10px 0 9px;
+    font-size: clamp(2.35rem, 11.6vw, 3rem);
+    letter-spacing: 0.14em;
+  }
+
+  .lobby-code__hint {
+    font-size: 0.77rem;
+    line-height: 1.45;
+  }
+
+  .lobby-ticket__seal {
+    min-width: 76px;
+    padding: 4px 0 4px 8px;
+  }
+
+  .lobby-ticket__seal-ring {
+    width: 52px;
+    height: 52px;
+  }
+
+  .lobby-ticket__seal-ring svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .lobby-ticket__seal-text {
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+    text-align: center;
+  }
+
+  .lobby-ticket__seal-sub {
+    display: none;
+  }
+
+  .lobby-ticket__bar {
+    padding: 16px 17px 18px;
+    gap: 14px;
+  }
+
+  .lobby-ticket__buttons {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .lobby-ticket__buttons .btn {
+    width: 100%;
+    min-height: 50px;
+  }
+
+  .ui-lobby .lobby-card {
+    gap: 14px;
+    padding: 19px 16px;
+    border-radius: 21px;
+  }
+
+  .ui-lobby .lobby-players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .ui-lobby .lobby-player {
+    min-height: 204px;
+    padding: 24px 8px 12px;
+    border-radius: 17px;
+  }
+
+  .ui-lobby .lobby-player:has(.lobby-kick) {
+    padding-top: 40px;
+  }
+
+  .player-token-medal {
+    width: 68px;
+    height: 68px;
+    padding: 3.5px;
+  }
+
+  .player-token svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .lobby-player__name {
+    font-size: 1.18rem;
+  }
+
+  .lobby-player__token-name {
+    font-size: 0.72rem;
+  }
+
+  .lobby-player__badges .tag {
+    font-size: 0.52rem;
+    padding: 2.5px 6px;
+  }
+
+  .lobby-player__badges .tag svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .lobby-open-seats {
+    font-size: 0.75rem;
+    padding: 9px 11px;
+  }
+
+  .ui-lobby .lobby-action-dock {
+    padding: 16px;
+    border-radius: 21px;
+  }
+
+  .lobby-ready .ui-switch-row {
+    padding: 10px 11px;
+  }
+
+  .lobby-ready .ui-switch-row__desc {
+    font-size: 0.72rem;
+  }
+
+  .lobby-rules-fold__meta {
+    max-width: 120px;
+    text-align: right;
+    line-height: 1.2;
+  }
+
+  .rules-list__row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 9px 0;
+  }
+
+  .rules-list__row dd {
+    padding-left: 34px;
+    text-align: left;
+  }
+
+  .ui-lobby .lobby-entry {
+    padding: 24px 17px;
+    border-radius: 23px;
+  }
+
+  .lobby-entry__crest {
+    width: 58px;
+    height: 58px;
+  }
+
+  .lobby-entry__code-frame {
+    padding: 8px 15px 8px 20px;
+  }
+
+  .lobby-entry__code {
+    font-size: clamp(2.1rem, 11vw, 2.8rem);
+    letter-spacing: 0.16em;
+  }
+}
+
+@media (max-width: 370px) {
+  .lobby-shell {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .lobby-ticket__seal {
+    display: none;
+  }
+
+  .ui-lobby .lobby-card {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .lobby-ticket__top,
+  .lobby-ticket__bar {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+}

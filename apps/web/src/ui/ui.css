@@ -1,0 +1,10 @@
+/* ==========================================================================
+   Monopoly 3D · UI A9 — fogli di stile dei componenti
+   Richiede styles/global.css (variabili, font, reset).
+   ========================================================================== */
+
+@import './styles/base.css';
+@import './styles/home.css';
+@import './styles/lobby.css';
+@import './styles/hud.css';
+@import './styles/panels.css';

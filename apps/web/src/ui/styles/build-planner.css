@@ -1,0 +1,391 @@
+/* Costruzione per monopolio: le carte del gruppo affiancate, scelta e conferma unica. */
+
+.build-planner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.build-planner__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.build-planner__swatch {
+  flex: none;
+  width: 14px;
+  height: 48px;
+  border-radius: 7px;
+  background: var(--group-color);
+}
+
+.build-planner__heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.build-planner__title {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-weight: 600;
+  outline: none;
+}
+
+.build-planner__facts {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--c-ink-2);
+}
+
+.build-planner__round {
+  flex: none;
+  min-height: 44px;
+}
+
+.build-planner__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 340px));
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.build-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 12%, transparent);
+  border-radius: 18px;
+  background: var(--c-surface);
+  transition: border-color 0.18s ease;
+}
+
+.build-card.is-planned {
+  border-color: var(--c-accent);
+}
+
+.build-card.is-foreign {
+  opacity: 0.62;
+}
+
+.build-card__face {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--c-ink) 4%, transparent);
+  color: var(--c-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.build-card__face:disabled {
+  cursor: default;
+}
+
+.build-card__band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 10px;
+  background: var(--group-color);
+  color: var(--group-ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.build-card__track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 8px;
+}
+
+.build-slot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px dashed color-mix(in srgb, var(--c-ink) 22%, transparent);
+  border-radius: 9px;
+  color: color-mix(in srgb, var(--c-ink) 28%, transparent);
+}
+
+.build-slot--hotel {
+  width: 40px;
+  margin-left: 6px;
+}
+
+.build-slot.is-built {
+  border: 1.5px solid transparent;
+  background: var(--c-accent);
+  color: #ffffff;
+}
+
+.build-slot--hotel.is-built {
+  background: var(--c-danger);
+}
+
+.build-slot.is-planned {
+  border: 2px solid var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+  color: var(--c-accent-text, var(--c-ink));
+}
+
+.build-slot--hotel.is-planned {
+  border-color: var(--c-danger-text);
+  background: color-mix(in srgb, var(--c-danger-text) 12%, transparent);
+  color: var(--c-danger-text);
+}
+
+.build-slot.is-merged {
+  opacity: 0.45;
+}
+
+.build-card__rent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-2);
+}
+
+.build-card__rent b {
+  color: var(--c-ink);
+}
+
+.build-card__ladder {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--c-ink-2);
+}
+
+.build-card__ladder li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.build-card__ladder li.is-now {
+  background: color-mix(in srgb, var(--c-ink) 7%, transparent);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.build-card__ladder li.is-next {
+  background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  color: var(--c-ink);
+  font-weight: 700;
+}
+
+.build-card__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.build-card__step {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 16%, transparent);
+  border-radius: 50%;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.build-card__step--add:not(:disabled) {
+  border-color: transparent;
+  background: var(--c-accent);
+  color: #ffffff;
+}
+
+.build-card__step:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.build-card__step:focus-visible {
+  outline: 3px solid var(--c-accent-line);
+  outline-offset: 2px;
+}
+
+.build-card__level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.build-card__reason {
+  min-height: 2.5em;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--c-ink-2);
+}
+
+.build-planner__foot {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 14px 12px 20px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 12%, transparent);
+  border-radius: 20px;
+  background: var(--c-surface);
+  box-shadow: 0 14px 34px -16px color-mix(in srgb, var(--c-shadow) 40%, transparent);
+}
+
+.build-planner__sum {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--c-ink-2);
+}
+
+.build-planner__sum strong {
+  font-size: 1rem;
+  color: var(--c-ink);
+}
+
+.build-planner__sum strong svg {
+  vertical-align: -3px;
+}
+
+.build-planner__sum strong.is-error {
+  font-size: 0.9rem;
+  color: var(--c-danger-text);
+}
+
+.build-planner__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.build-planner__actions .btn {
+  min-height: 48px;
+}
+
+.gallery-group__build {
+  min-height: 40px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .build-planner {
+    gap: 12px;
+  }
+
+  .build-planner__head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .build-planner__swatch {
+    width: 10px;
+    height: 40px;
+  }
+
+  .build-planner__heading {
+    flex-basis: calc(100% - 20px);
+    flex-grow: 0;
+  }
+
+  .build-planner__round {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Più spazio alle carte: cassa e percorso sono già nel piede e nel pulsante Indietro. */
+  .gallery-screen.is-building .gallery-top__summary,
+  .build-planner .gallery-breadcrumb {
+    display: none;
+  }
+
+  .build-planner__cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .build-card {
+    gap: 8px;
+  }
+
+  /* La scala completa resta nel contratto: qui conta "adesso → dopo". */
+  .build-card__ladder {
+    display: none;
+  }
+
+  .build-card__band {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.94rem;
+  }
+
+  .build-card__track {
+    padding: 10px 8px;
+  }
+
+  .build-card__reason {
+    min-height: 0;
+  }
+
+  .build-card__reason:empty {
+    display: none;
+  }
+
+  .build-planner__foot {
+    flex-direction: column;
+    align-items: stretch;
+    bottom: 8px;
+    padding: 12px;
+  }
+
+  .build-planner__sum {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  .build-planner__actions .btn {
+    justify-content: center;
+  }
+
+  .build-planner__actions .btn:last-child {
+    flex: 1 1 auto;
+  }
+
+  .gallery-group__build {
+    min-height: 44px;
+  }
+}

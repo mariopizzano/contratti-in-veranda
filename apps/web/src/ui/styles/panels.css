@@ -1,0 +1,889 @@
+/* ==========================================================================
+   Cassetti: Proprietà, Scambia, Registro, Impostazioni
+   ========================================================================== */
+
+/* ------------------------------- Proprietà -------------------------------- */
+
+.prop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prop-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--brass-300);
+}
+
+.prop-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.prop-summary__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 3.6%, transparent);
+}
+
+.prop-summary__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-soft);
+}
+
+.prop-summary__label svg {
+  color: var(--brass-300);
+}
+
+.prop-summary__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.344rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass-100);
+}
+
+.prop-hint {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.5%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.prop-empty {
+  margin: 0;
+  padding: 10px 2px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.prop-bucket {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.prop-bucket:last-child {
+  margin-bottom: 0;
+}
+
+.prop-bucket__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.prop-bucket__dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.prop-bucket__title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
+.prop-bucket__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-accent-line) 5.4%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brass-200);
+}
+
+.prop-bucket__head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: none;
+}
+
+.prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prop-item {
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 2%, transparent);
+}
+
+.prop-item.is-open {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 2.8%, transparent);
+}
+
+.prop-item__toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.prop-item__toggle:hover {
+  background: color-mix(in srgb, var(--c-ink) 2.5%, transparent);
+}
+
+.prop-item__swatch {
+  flex: none;
+  width: 9px;
+  height: 28px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.prop-item__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ivory-50);
+  overflow-wrap: anywhere;
+}
+
+.prop-item__badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  flex: none;
+}
+
+.prop-buildings {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-accent-line) 40%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 7.2%, transparent);
+  color: var(--c-accent-text);
+}
+
+.prop-buildings.is-hotel {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 7.2%, transparent);
+  color: var(--brass-100);
+}
+
+.prop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.prop-badge--mortgaged {
+  border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 8.1%, transparent);
+  color: var(--warn-300);
+}
+
+.prop-item__chevron {
+  flex: none;
+  color: var(--text-soft);
+  transition: transform 0.18s ease;
+}
+
+.prop-item.is-open .prop-item__chevron {
+  transform: rotate(180deg);
+}
+
+.prop-item__details {
+  margin: 6px 4px 8px;
+}
+
+.prop-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 8px 4px 2px;
+  border-top: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.prop-action {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.prop-action .btn {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.prop-action .btn:disabled {
+  opacity: 1;
+  filter: none;
+  color: var(--c-ink-3);
+  background: color-mix(in srgb, var(--c-ink) 1.3%, transparent);
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  box-shadow: none;
+}
+
+/* --------------------------- Contratto (carta titolo) --------------------- */
+
+.deed-details {
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 0.82rem;
+  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--c-shadow) 14%, transparent);
+}
+
+.deed-details__band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.84rem;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.deed-details__band span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deed-details__band strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deed-details__note {
+  margin: 0;
+  padding: 8px 12px 2px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--ink-500);
+}
+
+.deed-details__rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 2px 0 4px;
+}
+
+.deed-details__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+}
+
+.deed-details__row + .deed-details__row {
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 14%, transparent);
+}
+
+.deed-details__row dt {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+.deed-details__row dd {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  text-align: right;
+}
+
+.deed-details__row.is-emphasis dt {
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.deed-details__row.is-emphasis dd {
+  font-weight: 700;
+}
+
+.deed-details__empty {
+  margin: 0;
+  padding: 10px 2px;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+/* ------------------------- Proprietà degli altri -------------------------- */
+
+.prop-other {
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.5%, transparent);
+}
+
+.prop-other + .prop-other {
+  margin-top: 8px;
+}
+
+.prop-other__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px 9px 9px;
+  border-radius: 12px;
+  list-style: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.prop-other__summary::-webkit-details-marker {
+  display: none;
+}
+
+.prop-other__summary:hover {
+  background: color-mix(in srgb, var(--c-ink) 2.2%, transparent);
+}
+
+.prop-other__token {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-ink) 3.2%, transparent);
+  border: 2px solid var(--pc, var(--brass-300));
+  color: var(--pc, var(--brass-200));
+}
+
+.prop-other__token svg {
+  width: 15px;
+  height: 15px;
+}
+
+.prop-other__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ivory-50);
+}
+
+.prop-other__count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-accent-line) 6.3%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brass-200);
+}
+
+.prop-other__cash {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass-200);
+}
+
+.prop-other__chevron {
+  flex: none;
+  color: var(--text-soft);
+  transition: transform 0.18s ease;
+}
+
+.prop-other[open] .prop-other__chevron {
+  transform: rotate(180deg);
+}
+
+.prop-other__body {
+  padding: 4px 10px 10px;
+}
+
+/* --------------------------------- Scambia -------------------------------- */
+
+.trade-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.trade-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.trade-fieldset:disabled {
+  opacity: 0.74;
+}
+
+.trade-side {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.8%, transparent);
+}
+
+.trade-side__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.025rem;
+  line-height: 1.1;
+  color: var(--ivory-50);
+}
+
+.trade-side__title svg {
+  color: var(--brass-300);
+}
+
+.trade-side__subtitle {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-soft);
+}
+
+.trade-props {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-ink-4) transparent;
+}
+
+.trade-prop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  color: var(--ivory-100);
+  transition: background 0.14s ease;
+}
+
+.trade-prop:hover {
+  background: color-mix(in srgb, var(--c-ink) 2.5%, transparent);
+}
+
+.trade-prop.is-blocked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.trade-prop input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--c-accent-text);
+  cursor: pointer;
+}
+
+.trade-prop.is-blocked input[type='checkbox'] {
+  cursor: not-allowed;
+}
+
+.trade-prop__dot {
+  flex: none;
+  width: 9px;
+  height: 18px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.trade-prop__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trade-prop__tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 6.3%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--warn-300);
+  white-space: nowrap;
+}
+
+.trade-prop__tag--blocked {
+  border-color: color-mix(in srgb, var(--c-danger-text) 29.4%, transparent);
+  background: color-mix(in srgb, var(--c-danger-text) 10%, transparent);
+  color: var(--danger-300);
+}
+
+.trade-empty {
+  margin: 0;
+  padding: 6px 2px;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.trade-empty--box {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.3%, transparent);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.trade-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-accent-line) 6.3%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--brass-200);
+}
+
+.trade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trade-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 2%, transparent);
+}
+
+.trade-card--incoming {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
+}
+
+.trade-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trade-card__who {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.trade-card__who strong {
+  font-weight: 600;
+  color: var(--ivory-50);
+}
+
+.trade-bundles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.trade-bundle {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.trade-bundle dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-soft);
+}
+
+.trade-bundle dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+
+.trade-bundle__none {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.trade-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.trade-card__blocked {
+  display: inline-flex;
+  align-items: flex-start;
+  flex: 1 1 100%;
+  gap: 5px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.trade-card__blocked svg {
+  margin-top: 2px;
+  color: var(--brass-300);
+}
+
+.trade-card .ui-field__error {
+  margin-top: 8px;
+}
+
+/* --------------------------------- Registro ------------------------------- */
+
+.log-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 10px 0;
+}
+
+.log-item {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.8%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ivory-100);
+}
+
+.log-item[data-kind='Bankrupt'] {
+  border-left-color: var(--danger-400);
+  background: color-mix(in srgb, var(--c-danger-text) 10%, transparent);
+}
+
+.log-item[data-kind='MoneyTransferred'],
+.log-item[data-kind='PropertyBought'],
+.log-item[data-kind='AuctionEnded'],
+.log-item[data-kind='BuildingBuilt'] {
+  border-left-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+}
+
+.log-item[data-kind='GameEnded'] {
+  border-left-color: var(--brass-300);
+  background: color-mix(in srgb, var(--c-accent-line) 5.4%, transparent);
+}
+
+.log-item[data-kind='CardDrawn'],
+.log-item[data-kind='CardResolved'] {
+  border-left-color: color-mix(in srgb, var(--c-accent-line) 45%, transparent);
+}
+
+.log-item__time {
+  padding-top: 2px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.log-item__text {
+  overflow-wrap: anywhere;
+}
+
+.log-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+}
+
+.log-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 4.5%, transparent);
+  color: var(--brass-200);
+}
+
+.log-empty__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.218rem;
+  color: var(--ivory-50);
+}
+
+.log-empty__text {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.log-foot {
+  flex: none;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+/* ------------------------------- Impostazioni ----------------------------- */
+
+.set-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.set-section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.set-section__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.092rem;
+  line-height: 1.1;
+  color: var(--ivory-50);
+}
+
+.set-section__desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.set-section .ui-segmented {
+  align-self: flex-start;
+}
+
+.set-section .ui-switch-row + .ui-switch-row {
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.set-section--exit .btn {
+  margin-top: 2px;
+}

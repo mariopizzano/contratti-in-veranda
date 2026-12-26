@@ -1,0 +1,16 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto('http://localhost:3000/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(800);
+const screen = page.locator('.ui-screen');
+const before = await screen.evaluate((el) => ({ scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
+await page.mouse.move(720, 500);
+await page.mouse.wheel(0, 700);
+await page.waitForTimeout(400);
+const after = await screen.evaluate((el) => ({ scrollTop: el.scrollTop }));
+const btn = page.getByRole('button', { name: /Crea stanza/i });
+const box = await btn.boundingBox();
+console.log(JSON.stringify({ before, after, btnBox: box, inViewport: box && box.y >= 0 && box.y + box.height <= 900 }));
+await page.screenshot({ path: 'test-results/home-scrolled.png' });
+await browser.close();

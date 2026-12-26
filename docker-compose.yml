@@ -1,0 +1,83 @@
+# =============================================================================
+# Monopoly 3D — stack di produzione (un solo servizio: API + Socket.IO + web)
+#
+# Uso tipico nel container LXC:
+#   cp .env.example .env && chmod 600 .env && nano .env
+#   docker compose config -q          # valida senza stampare i segreti
+#   docker compose up -d --build
+#   docker compose ps
+#   docker compose logs -f --tail=100 monopoly
+#
+# Dettagli e procedura completa: README.md
+# =============================================================================
+name: monopoly
+
+services:
+  monopoly:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: monopoly-3d:latest
+    container_name: monopoly
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+    # Tutte le variabili applicative (SESSION_SECRET, PUBLIC_URL, DATABASE_URL,
+    # SMTP_*, GOOGLE_*, ...). Il file .env deve esistere (vedi .env.example).
+    env_file:
+      - .env
+
+    environment:
+      # Valori invarianti del container: sovrascrivono quanto scritto in .env.
+      # HOST=0.0.0.0 è l'indirizzo di ascolto DENTRO il container (rete bridge):
+      # l'esposizione verso l'esterno è controllata da BIND_ADDR in `ports`.
+      NODE_ENV: "production"
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      DATA_DIR: "/data"
+      WEB_DIST: "/app/apps/web/dist"
+      # Default sicuri se mancanti in .env (Compose legge anche .env per l'interpolazione).
+      PUBLIC_URL: "${PUBLIC_URL:-https://game.example.com}"
+      TRUST_PROXY: "${TRUST_PROXY:-true}"
+      AUTH_DEV_MODE: "${AUTH_DEV_MODE:-false}"
+      # Fail-fast: il container non deve mai partire con il segreto di sviluppo.
+      # Il valore arriva da .env (generare con `openssl rand -hex 32`).
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET mancante o vuoto in .env}"
+
+    ports:
+      # Porta del host: 3000 -> container: 3000.
+      # - default: solo 127.0.0.1 (loopback del CT; sicuro per test locali)
+      # - in produzione nel CT: BIND_ADDR=<IP privato> nel .env, così
+      #   la porta è raggiungibile solo dal reverse proxy e mai
+      #   dall'IP pubblico. Non pubblicare mai 0.0.0.0:3000 su Internet.
+      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+
+    volumes:
+      # SQLite delle stanze (rooms.sqlite) e dati persistenti del server.
+      # Volume named: sopravvive a `docker compose up/down` e ai rebuild.
+      # NON usare `docker compose down -v` se non si vuole azzerare tutto.
+      - monopoly-data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  # Nome esplicito: volume Docker `monopoly-data` (non `monopoly_monopoly-data`).
+  monopoly-data:
+    name: monopoly-data

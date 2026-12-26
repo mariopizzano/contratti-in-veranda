@@ -1,0 +1,1854 @@
+/* ==========================================================================
+   "Le mie proprietà" (galleria contratti e dettaglio inline)
+   Stile condiviso con styles/luxe-system.css: superfici chiare o scure, Inter,
+   colore riservato a giocatori, gruppi e azioni.
+   ========================================================================== */
+
+.gallery-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--luxe-ivory, var(--c-ink));
+  font-family: 'Inter', system-ui, sans-serif;
+  background:
+    var(--c-page);
+  outline: none;
+}
+
+.gallery-screen.is-reduced *,
+.gallery-screen.is-reduced *::before,
+.gallery-screen.is-reduced *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+.gallery-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 12px 30px -22px color-mix(in srgb, var(--c-shadow) 16%, transparent);
+}
+
+.gallery-top__inner {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px 22px;
+  flex-wrap: wrap;
+  padding: 13px clamp(16px, 3vw, 36px);
+}
+
+.gallery-top__title {
+  flex: 1 1 210px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gallery-top__title .luxe-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+}
+
+.gallery-title {
+  font-size: clamp(1.65rem, 2.7vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.gallery-top__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gallery-wealth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.gallery-wealth-pill svg {
+  color: var(--luxe-champagne, var(--c-ink-3));
+  flex: none;
+}
+
+.gallery-wealth-pill strong {
+  font-family: var(--font-display);
+  font-size: 0.907rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--luxe-ivory, var(--c-ink));
+}
+
+.gallery-wealth-pill--gold {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+}
+
+.gallery-room-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink-3);
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.gallery-top__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.gallery-top__back {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.84rem;
+}
+
+/* --------------------------------- Corpo ---------------------------------- */
+
+.gallery-shell {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 3vw, 36px) 56px;
+}
+
+.gallery-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.gallery-section {
+  min-width: 0;
+}
+
+.gallery-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.gallery-section__title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: clamp(1.45rem, 2.3vw, 1.9rem);
+  font-weight: 600;
+}
+
+.gallery-section__count {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--c-ink);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+  transform: translateY(-3px);
+}
+
+/* --------------------------- Filtri e ordinamento ------------------------- */
+
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gallery-filters {
+  flex-wrap: wrap;
+}
+
+.gallery-filters button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.gallery-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: var(--c-surface);
+  color: var(--c-ink-3);
+  transition: border-color 0.18s ease;
+}
+
+.gallery-sort:focus-within {
+  border-color: var(--c-accent-line);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent-line) 6.3%, transparent);
+}
+
+.gallery-sort__select {
+  appearance: auto;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 8px 4px 8px 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.gallery-sort__select option {
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+.gallery-results-note {
+  margin: -4px 0 12px;
+  font-size: 0.78rem;
+  color: var(--c-ink-3);
+}
+
+/* ------------------------------ Gruppo colore ----------------------------- */
+
+.gallery-group {
+  margin-top: 20px;
+}
+
+.gallery-group:first-of-type {
+  margin-top: 6px;
+}
+
+.gallery-group__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.gallery-group__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-accent-line) 8%, transparent), 0 3px 8px color-mix(in srgb, var(--c-shadow) 9%, transparent);
+  flex: none;
+}
+
+.gallery-group__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.042rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-ink);
+}
+
+.gallery-group__count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.2%, transparent);
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+.gallery-group__count.is-complete {
+  color: #ffffff;
+  background: var(--c-accent);
+  border-color: transparent;
+}
+
+.gallery-group__bar {
+  flex: 1 1 80px;
+  min-width: 60px;
+  max-width: 220px;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-accent-line) 6.3%, transparent);
+  overflow: hidden;
+}
+
+.gallery-group__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-accent);
+}
+
+.gallery-group__monopoly {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink);
+}
+
+/* ------------------------------- Griglia ---------------------------------- */
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.7vw, 22px);
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 840px) {
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* --------------------------------- Tessera -------------------------------- */
+
+.deed-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 9px 0;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  border-radius: 18px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    0 20px 38px -22px color-mix(in srgb, var(--c-shadow) 17%, transparent), 0 2px 6px color-mix(in srgb, var(--c-shadow) 4.4%, transparent);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.8, 0.3, 1),
+    box-shadow 0.22s ease,
+    border-color 0.2s ease;
+}
+
+.deed-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--c-accent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.deed-tile:hover {
+  transform: translateY(-4px);
+  border-color: var(--c-accent-line);
+  box-shadow:
+    0 28px 46px -20px color-mix(in srgb, var(--c-shadow) 17.6%, transparent), 0 0 0 1px color-mix(in srgb, var(--c-accent-line) 24.8%, transparent);
+}
+
+.deed-tile:active {
+  transform: translateY(-1px);
+}
+
+.deed-tile:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.deed-tile.is-complete {
+  border-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--c-accent-line) 12%, transparent), 0 22px 42px -20px color-mix(in srgb, var(--c-shadow) 17%, transparent);
+}
+
+.deed-tile--other {
+  border-top: 3px solid var(--player-color, color-mix(in srgb, var(--c-ink) 18%, transparent));
+}
+
+.deed-tile__card-wrap {
+  display: block;
+  padding-top: 2px;
+}
+
+.deed-tile__card {
+  width: 100%;
+}
+
+.deed-tile__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 2px 11px;
+  min-width: 0;
+}
+
+.deed-tile__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.deed-tile__name {
+  font-family: var(--font-display);
+  font-size: 0.907rem;
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+
+.deed-tile__owner {
+  font-size: 0.68rem;
+  color: var(--c-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deed-tile__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.deed-tile__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--c-ink) 0.7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 14%, transparent);
+  color: var(--c-ink-3);
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.deed-tile__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.deed-tile__status.is-gold {
+  background: var(--c-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px -3px color-mix(in srgb, var(--c-accent-line) 12%, transparent);
+}
+
+.deed-tile__status.is-neutral {
+  background: color-mix(in srgb, var(--c-ink) 0.6%, transparent);
+  color: var(--c-ink-3);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 14%, transparent);
+}
+
+.deed-tile__status.is-mortgaged {
+  background: var(--c-danger);
+  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--c-danger-text) 25.2%, transparent);
+}
+
+.deed-tile__meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.deed-tile__rent-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 0.68rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.deed-tile__rent-pill strong {
+  font-family: var(--font-display);
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.deed-tile__progress-text {
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--c-ink-3);
+  white-space: nowrap;
+}
+
+.deed-tile__progress {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-ink) 1.1%, transparent);
+  overflow: hidden;
+}
+
+.deed-tile__progress span {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  border-radius: inherit;
+}
+
+@media (max-width: 420px) {
+  .deed-tile {
+    padding: 6px 6px 0;
+    border-radius: 14px;
+  }
+
+  .deed-tile__footer {
+    padding: 8px 1px 9px;
+    gap: 6px;
+  }
+
+  .deed-tile__name {
+    font-size: 0.96rem;
+  }
+
+  .deed-tile__badge,
+  .deed-tile__status {
+    font-size: 0.62rem;
+    padding: 3px 6px;
+  }
+
+  .deed-tile__rent-pill {
+    font-size: 0.62rem;
+    padding: 3px 7px;
+  }
+
+  .deed-tile__rent-pill strong {
+    font-size: 0.84rem;
+  }
+
+  .deed-tile__progress-text {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------- Carta contratto ----------------------------- */
+
+.deed-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.deed-card__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--c-surface) 0%, var(--c-accent) 100%);
+  box-shadow:
+    0 8px 18px -10px color-mix(in srgb, var(--c-shadow) 9%, transparent), 0 0 0 1px color-mix(in srgb, var(--c-shadow) 5%, transparent);
+}
+
+.deed-card.is-complete .deed-card__frame {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--c-accent-line) 20%, transparent), 0 10px 22px -12px color-mix(in srgb, var(--c-shadow) 10%, transparent);
+}
+
+.deed-card.has-accent .deed-card__frame {
+  box-shadow:
+    0 0 0 2px var(--deed-accent, color-mix(in srgb, var(--c-accent-line) 20%, transparent)), 0 8px 18px -10px color-mix(in srgb, var(--c-shadow) 9%, transparent);
+}
+
+.deed-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: filter 0.2s ease;
+}
+
+.deed-card.is-mortgaged .deed-card__img,
+.deed-card.is-mortgaged .deed-fallback {
+  filter: saturate(0.5) brightness(0.86);
+}
+
+.deed-card--lg .deed-card__frame {
+  border-radius: 14px;
+}
+
+.deed-card__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  text-align: center;
+  overflow: hidden;
+}
+
+.deed-card__placeholder::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--c-surface), transparent);
+  animation: deed-shimmer 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes deed-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.deed-card__placeholder-band {
+  width: 58%;
+  height: 11%;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.deed-card__placeholder-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.84rem;
+  line-height: 1.15;
+}
+
+.deed-card__placeholder-note {
+  font-size: 0.62rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  opacity: 0.58;
+}
+
+/* Badge edifici overlay */
+
+.deed-pips {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--c-surface);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--c-shadow) 12%, transparent);
+  pointer-events: none;
+}
+
+.deed-pips__slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--c-ink-3);
+}
+
+.deed-pips__slot svg {
+  display: block;
+}
+
+.deed-pips__slot.is-on {
+  color: var(--c-ink);
+}
+
+.deed-pips__slot--hotel.is-on {
+  color: var(--c-ink-3);
+}
+
+.deed-card--lg .deed-pips {
+  top: 11px;
+  right: 11px;
+  padding: 4px 8px;
+  gap: 2px;
+}
+
+.deed-card--lg .deed-pips__slot {
+  width: 17px;
+  height: 17px;
+}
+
+.deed-card--lg .deed-pips__slot svg {
+  width: 15px;
+  height: 15px;
+}
+
+.deed-card--sm .deed-pips {
+  top: 5px;
+  right: 5px;
+  padding: 2px 4px;
+}
+
+.deed-card--sm .deed-pips__slot {
+  width: 10px;
+  height: 10px;
+}
+
+.deed-card--sm .deed-pips__slot svg {
+  width: 9px;
+  height: 9px;
+}
+
+.deed-card__stamp {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 4px 11px;
+  border: 2.5px solid color-mix(in srgb, var(--c-danger-text) 60%, transparent);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-danger-text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(0.64rem, 0.9vw, 0.86rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(179, 38, 30, 0.06);
+  pointer-events: none;
+}
+
+.deed-card--sm .deed-card__stamp {
+  padding: 2px 6px;
+  border-width: 2px;
+  font-size: 0.54rem;
+}
+
+.deed-card--lg .deed-card__stamp {
+  padding: 7px 18px;
+  border-width: 4px;
+  border-radius: 12px;
+  font-size: clamp(1rem, 2.2vw, 1.45rem);
+}
+
+/* Fallback DOM */
+
+.deed-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  overflow: hidden;
+}
+
+.deed-fallback__band {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.deed-fallback__band strong {
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.deed-fallback__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 8px;
+  min-height: 0;
+}
+
+.deed-fallback__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.756rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.deed-fallback__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 0;
+  overflow: hidden;
+}
+
+.deed-fallback__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.56rem;
+  line-height: 1.35;
+  border-bottom: 1px dotted color-mix(in srgb, var(--c-ink) 14%, transparent);
+}
+
+.deed-fallback__row dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.deed-card--lg .deed-fallback__band {
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
+
+.deed-card--lg .deed-fallback__body {
+  padding: 12px 16px 16px;
+  gap: 8px;
+}
+
+.deed-card--lg .deed-fallback__name {
+  font-size: 1.4rem;
+}
+
+.deed-card--lg .deed-fallback__row {
+  font-size: 0.82rem;
+  padding: 2px 0;
+}
+
+/* ------------------------------- Altri ------------------------------------ */
+
+.gallery-section--others {
+  margin-top: 12px;
+  padding-top: 22px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.gallery-others-hint {
+  font-size: 0.75rem;
+  color: var(--c-ink-3);
+}
+
+.gallery-owners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.gallery-owner {
+  padding: 13px 15px 15px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  border-top: 2px solid var(--player-color, color-mix(in srgb, var(--c-ink) 18%, transparent));
+  background: var(--c-surface);
+  box-shadow: 0 16px 32px -26px color-mix(in srgb, var(--c-shadow) 17%, transparent);
+  min-width: 0;
+}
+
+.gallery-owner.is-bankrupt {
+  opacity: 0.7;
+}
+
+.gallery-owner__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.gallery-owner__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--player-color, var(--c-accent)) 24%, var(--c-surface));
+  border: 1.5px solid var(--player-color, color-mix(in srgb, var(--c-ink) 18%, transparent));
+  color: var(--c-ink);
+  flex: none;
+}
+
+.gallery-owner__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gallery-owner__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.025rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--c-ink);
+}
+
+.gallery-owner__count {
+  font-size: 0.72rem;
+  color: var(--c-ink-3);
+}
+
+.gallery-owner__minis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.mini-deed {
+  width: 112px;
+  padding: 5px 5px 0;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  border-top: 2px solid var(--player-color, color-mix(in srgb, var(--c-ink) 18%, transparent));
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mini-deed:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 22px -14px color-mix(in srgb, var(--c-shadow) 18%, transparent);
+}
+
+.mini-deed:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.mini-deed__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 2px 6px;
+  font-size: 0.63rem;
+  color: var(--c-ink-3);
+  line-height: 1.25;
+}
+
+.mini-deed__meta strong {
+  font-family: var(--font-display);
+  font-size: 0.739rem;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+
+/* ------------------------------ Stati vuoti ------------------------------- */
+
+.gallery-empty {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: clamp(22px, 3.4vw, 34px);
+  border-radius: 24px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+  overflow: hidden;
+}
+
+.gallery-empty__art {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  color: var(--c-ink);
+  flex: none;
+}
+
+.gallery-empty__halo {
+  position: absolute;
+  inset: 6px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  transform: rotate(45deg) scale(0.76);
+}
+
+.gallery-empty__copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.gallery-empty__title {
+  font-size: 1.65rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.gallery-empty__text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--c-ink-3);
+  max-width: 62ch;
+}
+
+.gallery-empty__reset {
+  flex: none;
+}
+
+.gallery-empty-inline {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  color: var(--c-ink-3);
+  font-size: 0.86rem;
+}
+
+/* ==========================================================================
+   Dettaglio integrato nella pagina (due colonne, nessuna sovrapposizione)
+   ========================================================================== */
+
+.gallery-detail-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 2px;
+}
+
+.gallery-detail__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.gallery-breadcrumb__link {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: var(--c-ink-3);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--c-ink-3);
+  text-underline-offset: 3px;
+}
+
+.gallery-breadcrumb__link:hover {
+  color: var(--c-ink);
+}
+
+.gallery-breadcrumb__sep {
+  color: var(--c-ink-3);
+  flex: none;
+}
+
+.gallery-breadcrumb__current {
+  color: var(--c-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gallery-detail__body {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: clamp(18px, 2.8vw, 34px);
+  align-items: start;
+}
+
+.gallery-detail__visual {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.gallery-detail__card-mat {
+  width: 100%;
+  max-width: 340px;
+  padding: clamp(12px, 1.5vw, 18px);
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background:
+    linear-gradient(145deg, var(--c-surface), var(--c-accent));
+  box-shadow:
+    0 34px 70px -28px color-mix(in srgb, var(--c-shadow) 17%, transparent), 0 0 0 6px color-mix(in srgb, var(--c-accent-line) 1%, transparent);
+  transition: max-width 0.22s ease;
+}
+
+.gallery-detail__card-mat.is-expanded {
+  max-width: 400px;
+}
+
+.gallery-detail__visual-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--c-ink-3);
+  text-align: center;
+}
+
+.gallery-detail__visual-caption strong {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.gallery-detail__caption-dot {
+  color: var(--c-ink-3);
+}
+
+.gallery-detail__expand {
+  font-size: 0.74rem;
+  color: var(--c-ink);
+}
+
+.gallery-detail__info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 2.6vw, 28px);
+  min-width: 0;
+}
+
+.gallery-detail__heading {
+  min-width: 0;
+}
+
+.gallery-detail__title {
+  margin-top: 6px;
+  font-size: clamp(2rem, 3.8vw, 2.85rem);
+  font-weight: 600;
+  outline: none;
+}
+
+.gallery-detail__title:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-color: var(--c-ink-3);
+  text-underline-offset: 6px;
+}
+
+.gallery-detail__sub {
+  margin: 7px 0 0;
+  font-size: 0.86rem;
+  color: var(--c-ink-3);
+}
+
+.gallery-detail__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.gallery-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 2.2%, transparent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+
+.gallery-pill.is-gold {
+  border-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background: var(--c-accent);
+  color: #ffffff;
+}
+
+.gallery-pill.is-coral {
+  border-color: color-mix(in srgb, var(--c-danger-text) 29.4%, transparent);
+  background: color-mix(in srgb, var(--c-danger-text) 10%, transparent);
+  color: var(--c-danger-text);
+}
+
+.gallery-pill--missing {
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: var(--c-ink);
+  white-space: normal;
+}
+
+.gallery-pill__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  flex: none;
+}
+
+.gallery-rent-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background:
+    var(--c-surface);
+}
+
+.gallery-rent-box.is-mortgaged {
+  border-color: color-mix(in srgb, var(--c-danger-text) 29.4%, transparent);
+}
+
+.gallery-rent-box__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gallery-rent-box__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink);
+}
+
+.gallery-rent-box__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.764rem, 3.192vw, 2.352rem);
+  line-height: 1;
+  color: var(--c-ink);
+}
+
+.gallery-rent-box__detail {
+  flex: 1 1 200px;
+  max-width: 36ch;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+  text-align: right;
+}
+
+.gallery-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.gallery-facts__item {
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.8%, transparent);
+  min-width: 0;
+}
+
+.gallery-facts__item dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink-3);
+}
+
+.gallery-facts__item dd {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.092rem;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.gallery-group-box {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+}
+
+.gallery-group-box--mobile {
+  display: none;
+}
+
+.gallery-group-box__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--c-ink-3);
+}
+
+.gallery-street-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-street {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gallery-street:hover {
+  background: color-mix(in srgb, var(--c-accent-line) 3.2%, transparent);
+}
+
+.gallery-street.is-current {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 4.5%, transparent);
+  color: var(--c-ink);
+}
+
+.gallery-street__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.gallery-street__name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-street__state {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--c-ink-3);
+}
+
+/* Note */
+
+.gallery-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-accent-line) 3.6%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--c-ink);
+}
+
+.gallery-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-ink-3);
+}
+
+.gallery-note strong {
+  color: var(--c-ink);
+}
+
+.gallery-note--variant {
+  border-style: solid;
+  background: color-mix(in srgb, var(--c-accent-line) 5%, transparent);
+}
+
+.gallery-note--compact {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-style: solid;
+  font-size: 0.74rem;
+}
+
+.gallery-note--readonly {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 1.8%, transparent);
+}
+
+/* Card-azione verticali */
+
+.gallery-actions-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.gallery-actions-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.gallery-actions__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.gallery-actions__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--c-ink-3);
+}
+
+.gallery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-card {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 5%, transparent);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.action-card:not(.is-disabled):hover {
+  border-color: var(--c-accent-line);
+  background: var(--c-surface);
+}
+
+.action-card.is-disabled {
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 3.4%, transparent);
+}
+
+.action-card__btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.action-card__btn:disabled {
+  cursor: not-allowed;
+}
+
+.action-card__btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 5px;
+}
+
+.action-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+  color: var(--c-ink);
+}
+
+.action-card--primary .action-card__icon {
+  background: var(--c-accent);
+  border-color: color-mix(in srgb, var(--c-ink) 18%, transparent);
+  color: #ffffff;
+}
+
+.action-card.is-disabled .action-card__icon {
+  background: color-mix(in srgb, var(--c-ink) 2.5%, transparent);
+  border-color: color-mix(in srgb, var(--c-ink) 10%, transparent);
+  color: var(--c-ink-3);
+}
+
+.action-card__text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.action-card__title {
+  font-family: var(--font-display);
+  font-size: 0.974rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--c-ink);
+}
+
+.action-card.is-disabled .action-card__title {
+  color: var(--c-ink-3);
+}
+
+.action-card__desc {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--c-ink-3);
+}
+
+.action-card__chevron {
+  color: var(--c-ink-3);
+  flex: none;
+}
+
+.action-card__always-note {
+  margin: 8px 0 0 52px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+
+.action-card__reason {
+  margin: 6px 0 0 52px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--c-ink);
+}
+
+.gallery-error {
+  margin: 2px 0 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c-danger-text) 31.5%, transparent);
+  background: color-mix(in srgb, var(--c-danger-text) 10%, transparent);
+  font-size: 0.82rem;
+  color: var(--c-danger-text);
+}
+
+.gallery-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 11px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
+  background: var(--c-surface);
+  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--c-shadow) 17%, transparent);
+}
+
+.gallery-confirm__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.gallery-confirm__title svg {
+  color: var(--c-ink-3);
+}
+
+.gallery-confirm__text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--c-ink-2);
+}
+
+.gallery-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gallery-confirm__actions .btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.84rem;
+}
+
+.gallery-detail__bottom-close {
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+
+.is-spinning {
+  animation: gallery-spin 0.9s linear infinite;
+}
+
+@keyframes gallery-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* -------------------------------- Responsive ------------------------------ */
+
+@media (max-width: 1080px) {
+  .gallery-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-owners {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .gallery-detail__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-detail__visual {
+    position: static;
+  }
+
+  .gallery-detail__card-mat {
+    max-width: 218px;
+    padding: 10px;
+  }
+
+  .gallery-detail__card-mat.is-expanded {
+    max-width: 320px;
+  }
+
+  .gallery-group-box--desktop {
+    display: none;
+  }
+
+  .gallery-group-box--mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .gallery-top__inner {
+    padding: 11px 14px;
+    gap: 10px;
+  }
+
+  .gallery-top__title {
+    flex: 1 1 auto;
+  }
+
+  .gallery-top__summary {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .gallery-wealth-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+
+  .gallery-room-chip {
+    display: none;
+  }
+
+  .gallery-top__actions {
+    margin-left: 0;
+  }
+
+  .gallery-top__back {
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+
+  .gallery-shell {
+    padding: 14px 14px 42px;
+  }
+
+  .gallery-controls {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .gallery-filters {
+    display: flex;
+    width: 100%;
+    border-radius: 18px;
+  }
+
+  .gallery-filters button {
+    flex: 1 1 44%;
+    padding: 7px 8px;
+    font-size: 0.74rem;
+  }
+
+  .gallery-sort {
+    min-height: 38px;
+  }
+
+  .gallery-group__bar {
+    flex-basis: 100%;
+    max-width: none;
+    order: 5;
+  }
+
+  .gallery-rent-box__detail {
+    text-align: left;
+  }
+
+  .action-card__always-note,
+  .action-card__reason {
+    margin-left: 0;
+  }
+
+  .gallery-detail__back {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .gallery-detail__bottom-close .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mini-deed {
+    width: 102px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deed-tile,
+  .mini-deed,
+  .deed-card__img,
+  .deed-card__placeholder::after,
+  .is-spinning {
+    transition: none;
+    animation: none;
+  }
+
+  .deed-tile:hover,
+  .mini-deed:hover {
+    transform: none;
+  }
+}

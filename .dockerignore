@@ -1,0 +1,55 @@
+# =============================================================================
+# Monopoly 3D — file esclusi dal contesto di build Docker
+# Obiettivo: contesto piccolo, nessun segreto e nessun artefatto locale nell'immagine.
+# =============================================================================
+
+# Controllo versioni e file locali
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+.vscode
+.idea
+**/.DS_Store
+**/Thumbs.db
+
+# Dipendenze e build locali (rigenerate nel builder)
+node_modules
+**/node_modules
+dist
+**/dist
+**/.vite
+**/*.tsbuildinfo
+
+# Segreti e configurazione locale: NON devono mai entrare nell'immagine.
+# (.env.example non serve a runtime: docker compose lo usa solo come modello sul host.)
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+**/*.pem
+**/*.key
+
+# Dati, database, log e backup locali (il volume dati vive in /data a runtime)
+data
+apps/server/data
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.log
+**/*.tgz
+backups
+
+# Test, documentazione, infrastruttura e report: non servono nell'immagine
+tests
+docs
+infra
+coverage
+test-results
+playwright-report
+.playwright
+**/*.test.ts
+**/*.spec.ts

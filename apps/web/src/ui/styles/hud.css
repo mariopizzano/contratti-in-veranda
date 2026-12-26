@@ -1,0 +1,6 @@
+/* ==========================================================================
+   GameHud "Solo carte" — gli stili del HUD vivono in ui/luxe-hud/hud-luxe.css,
+   importato da GameHud.tsx dopo luxe-system.css.
+   Questo file resta come entry di compatibilità per ui/ui.css (nessuna regola
+   legacy delle barre verdi per non interferire con le capsule flottanti).
+   ========================================================================== */
