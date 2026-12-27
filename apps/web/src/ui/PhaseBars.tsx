@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { AUCTION_BID_COOLDOWN_MS, type Ack, type DebtState, type GameView, type Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
-import { SkipOffline } from './SkipOffline';
+import { HostPlayerActions } from './HostPlayerActions';
 import { baseRent, deckLabel, formatMoney, playerNetWorth, spaceName } from './theme';
 
 export interface PhaseBarProps {
@@ -327,7 +327,7 @@ export function AuctionBar({ game, theme, myId, currency }: PhaseBarProps) {
             <strong>{formatMoney(auction.minBid, currency)}</strong>
           </span>
         </div>
-        {offlineBidderId ? <SkipOffline key={offlineBidderId} playerId={offlineBidderId} /> : null}
+        {offlineBidderId ? <HostPlayerActions key={offlineBidderId} playerId={offlineBidderId} /> : null}
       </div>
 
       {canBid ? (

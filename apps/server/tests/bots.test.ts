@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   REACTION_COOLDOWN_MS, type GameUpdatePayload, type RoomReaction, type RoomState, type SessionInfo,
 } from '@monopoly/protocol';
-import { reviveRoom } from '../src/rooms.js';
 import {
   closeClient, collectEvents, connectClient, createRoom, emitAck, joinRoom, ManualScheduler, startTestServer, TestHttp,
   type TestClient, type TestServer,
@@ -10,7 +9,7 @@ import {
 
 const MINUTE = 60_000;
 
-describe('bot, durata e reazioni', () => {
+describe('bot e reazioni', () => {
   let ts: TestServer;
   let scheduler: ManualScheduler;
   let clients: TestClient[];
@@ -109,39 +108,6 @@ describe('bot, durata e reazioni', () => {
     await joinRoom(back, code, 'Luigi');
     expect(record(code).players[1]).toMatchObject({ connected: true });
     expect(record(code).players[1]!.autopilot).toBeUndefined();
-  });
-
-  it('partita a tempo: la pausa ferma l’orologio, alla scadenza si annuncia l’ultimo turno', async () => {
-    const a = await player();
-    const b = await player();
-    const { code, updates } = await createRoom(a.socket, 'Mario');
-    await joinRoom(b.socket, code, 'Luigi');
-    expect((await emitAck(a.socket, 'room:updateSettings', { settings: { timeLimitMinutes: 30 } })).ok).toBe(true);
-    const games = collectEvents<GameUpdatePayload>(a.socket, 'game:update');
-    await emitAck(a.socket, 'room:startGame');
-    const started = await updates.waitFor((r: RoomState) => r.status === 'playing');
-    expect(started.clock).toEqual({ remainingMs: 30 * MINUTE, running: true });
-
-    scheduler.advance(10 * MINUTE);
-    await emitAck(a.socket, 'room:pause', { paused: true });
-    scheduler.advance(60 * MINUTE);
-    expect(ts.server.rooms.clockRemaining(record(code))).toBe(20 * MINUTE);
-    expect(record(code).game!.finalTurn).toBeFalsy();
-    await emitAck(a.socket, 'room:pause', { paused: false });
-
-    // Un riavvio del server non consuma tempo.
-    const saved = JSON.parse(JSON.stringify(record(code)));
-    expect(reviveRoom(saved)!.clock).toEqual({ remainingMs: 20 * MINUTE, runningSince: null });
-
-    scheduler.advance(20 * MINUTE);
-    await games.waitFor((p) => p.events.some((e) => e.type === 'TimeExpired'));
-    expect(record(code).game!.finalTurn).toBe(true);
-    expect(record(code).status).toBe('playing');
-    for (let i = 0; i < 40 && record(code).status === 'playing'; i++) {
-      if (!(await playAs(code, a))) await playAs(code, b);
-    }
-    expect(record(code)).toMatchObject({ status: 'finished' });
-    expect(record(code).game!.turnNumber).toBe(1);
   });
 
   it('reazioni: arrivano a tutti, con una pausa minima e un bersaglio valido', async () => {

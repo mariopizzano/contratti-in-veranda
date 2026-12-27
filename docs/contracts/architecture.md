@@ -254,9 +254,6 @@ Fasi (`GamePhase`): `awaiting_roll`, `awaiting_end_turn`, `pending_purchase`, `a
 - **Fallimento e fine partita**: coperchiato sopra; `netWorth` = cash + somma `deed.price` delle proprietà
   possedute (meno `deed.mortgage` se ipotecate) + somma `livello * houseCost` delle strade (livello 5 = 5 × houseCost). `standings` in
   `GameEnded` ordinate per netWorth decrescente (vincitore primo, falliti in fondo).
-- **Durata**: con `options.turnLimit` la partita finisce alla chiusura del turno `turnLimit × giocatori iniziali`;
-  con `startFinalTurn(state)` (chiamata dal server a tempo scaduto, evento `TimeExpired`) finisce alla chiusura
-  del turno in corso. Vince il primo di `computeStandings`; `GameEnded` porta `byLimit: true`.
 - **Statistiche**: `GameState.stats` (patrimoni per turno, al massimo 200 campioni; affitti per casella; affitto più
   caro) compare nella vista solo a partita finita.
 - **Bot**: `chooseBotCommand(state, playerId, theme, { canPropose })` è pura, usa solo informazioni pubbliche e
@@ -328,18 +325,17 @@ L'app Fastify serve:
   - `room:updateSettings`: solo host in lobby; applica patch validata; broadcast.
   - `room:chooseToken`: solo in lobby, token fra i 8 e non usato da altri.
   - `room:setReady`: aggiorna ready (solo lobby).
-  - `game:withdraw { playerId }`: con il proprio id è un ritiro; con l'id di un altro è riservato all'host e
-    vale solo se quel giocatore è offline da almeno `OFFLINE_REMOVE_MS` (60 s). Ammesso in ogni fase e in
+  - `game:withdraw { playerId }`: con il proprio id è un ritiro; con l'id di un altro è un'espulsione,
+    riservata all'host: il giocatore riceve `room:kicked` ed esce anche dalla stanza. Se chi ha creato la stanza è
+    offline, l'host provvisorio deve aspettare `OFFLINE_REMOVE_MS` (60 s). Ammesso in ogni fase e in
     pausa. I beni tornano alla banca; un debito aperto verso un giocatore viene prima saldato per quanto
-    possibile. Emette `Bankrupt` con `withdrawn: true`; il posto in stanza resta.
+    possibile. Emette `Bankrupt` con `withdrawn: true`; chi si ritira da solo conserva il posto in stanza.
   - `room:addBot`: host in lobby, se c'è posto. I bot (`isBot`) sono sempre pronti, mai host, e non contano come
     persone: senza persone connesse la partita si congela, una lobby di soli bot si chiude.
   - `room:setAutopilot { playerId }`: host in partita, su un giocatore offline; un bot gioca al suo posto finché
     non rientra. Le mosse dei bot partono dopo un'attesa stimata dagli ultimi eventi (`botDelayFor`).
   - `room:react { kind, targetId? }`: in partita o a partita finita; inoltrata a tutti come `room:reaction`, non
     salvata, al massimo una ogni `REACTION_COOLDOWN_MS` per giocatore. `bump` richiede un altro giocatore.
-  - Partite a tempo (`timeLimitMinutes`): l'orologio è del server, scorre solo con partita attiva e almeno una
-    persona connessa, sopravvive al riavvio; `RoomState.clock` espone il tempo rimasto.
   - `room:kickPlayer`: host in lobby; rimuove il giocatore (non host) e notifica con `room:kicked`.
   - `room:startGame`: host in lobby con 2..maxPlayers giocatori; assegna token mancanti, crea partita con
     `createGame` (seed `crypto.randomUUID()`), status `playing`, fase iniziale. Invia a tutti

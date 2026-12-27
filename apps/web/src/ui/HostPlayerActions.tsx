@@ -3,11 +3,10 @@ import { Bot, UserX } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 
 /**
- * Solo per l'host, su un giocatore offline ancora in gioco: far giocare un bot finché non rientra
- * (subito, reversibile) oppure «Continua senza [nome]» (dopo un'attesa, definitivo).
- * Il server impone l'attesa minima; qui si mostra il conto alla rovescia e si chiede conferma.
+ * Solo per l'host, su un altro giocatore ancora in gioco: espellerlo, oppure far giocare un bot
+ * al suo posto se è offline. L'attesa vale solo per chi ha creato la stanza e la impone il server.
  */
-export function SkipOffline({ playerId }: { playerId: string }) {
+export function HostPlayerActions({ playerId }: { playerId: string }) {
   const room = useGameStore((s) => s.room);
   const game = useGameStore((s) => s.game);
   const myId = useGameStore((s) => s.myId);
@@ -32,12 +31,12 @@ export function SkipOffline({ playerId }: { playerId: string }) {
   }, [player, wait]);
 
   if (!room || room.status !== 'playing' || room.hostId !== myId || playerId === myId) return null;
-  if (!player || player.connected || !inPlay) return null;
+  if (!player || !inPlay) return null;
 
   if (!confirming) {
     return (
       <div className="skip-offline">
-        {!player.autopilot ? (
+        {!player.connected && !player.autopilot ? (
           <button
             type="button"
             className="btn btn-primary"
@@ -51,7 +50,7 @@ export function SkipOffline({ playerId }: { playerId: string }) {
           </button>
         ) : null}
         <button type="button" className="btn btn-secondary" disabled={left > 0} onClick={() => setConfirming(true)}>
-          <UserX size={15} aria-hidden="true" /> Continua senza {player.name}
+          <UserX size={15} aria-hidden="true" /> Espelli {player.name}
           {left > 0 ? ` (${left} s)` : ''}
         </button>
       </div>
@@ -59,9 +58,9 @@ export function SkipOffline({ playerId }: { playerId: string }) {
   }
 
   return (
-    <div className="skip-offline" role="group" aria-label={`Conferma: continua senza ${player.name}`}>
+    <div className="skip-offline" role="group" aria-label={`Conferma: espelli ${player.name}`}>
       <p className="skip-offline__text">
-        {player.name} non potrà più giocare questa partita. Le sue proprietà tornano alla banca.
+        {player.name} esce dalla partita e dalla stanza. Le sue proprietà tornano alla banca.
       </p>
       <button
         type="button"

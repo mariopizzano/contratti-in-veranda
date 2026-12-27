@@ -28,7 +28,6 @@ import { haptic, useScreenAwake } from './mobile';
 import { PropertyCardsGallery } from './PropertyCardsGallery';
 import { MenuScreen } from './MenuScreen';
 import { GameResults } from './GameResults';
-import { MatchLimit } from './MatchLimit';
 import { ReactionBubbles, ReactionPicker } from './Reactions';
 import { ConnectionBanner, ErrorBanner } from './Feedback';
 import { TokenGlyph } from './tokens';
@@ -259,7 +258,6 @@ export function GameHud() {
               )}
             </span>
             <span className="hud-turn-pill__label">{turnText}</span>
-            <MatchLimit game={game} clock={room.clock} />
           </div>
 
           <nav className="hud-actions" aria-label="Azioni di gioco">

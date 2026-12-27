@@ -60,21 +60,6 @@ export const TIMER_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 120, label: '120 secondi' },
 ];
 
-/** Durata della partita: un solo comando imposta sia il limite di tempo sia quello di turni. */
-export const DURATION_OPTIONS: ReadonlyArray<{ value: string; label: string; timeLimitMinutes: number; turnLimit: number }> = [
-  { value: 'none', label: 'Finché ne resta uno', timeLimitMinutes: 0, turnLimit: 0 },
-  ...[30, 45, 60, 90].map((n) => ({ value: `m${n}`, label: `${n} minuti`, timeLimitMinutes: n, turnLimit: 0 })),
-  ...[10, 20, 30].map((n) => ({ value: `t${n}`, label: `${n} turni a testa`, timeLimitMinutes: 0, turnLimit: n })),
-];
-
-export function durationOption(settings: { timeLimitMinutes?: number; turnLimit?: number }) {
-  return (
-    DURATION_OPTIONS.find(
-      (o) => o.timeLimitMinutes === (settings.timeLimitMinutes ?? 0) && o.turnLimit === (settings.turnLimit ?? 0),
-    ) ?? DURATION_OPTIONS[0]!
-  );
-}
-
 export const DEFAULT_DISCLAIMER =
   'Progetto fan privato non commerciale, non affiliato né sponsorizzato da Hasbro. MONOPOLY è un marchio registrato di Hasbro.';
 

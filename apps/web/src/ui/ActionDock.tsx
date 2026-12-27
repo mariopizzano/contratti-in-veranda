@@ -5,7 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { RollSummary } from './DiceFace';
 import { RollButton } from './RollButton';
 import { AuctionBar, CardBar, DebtBar, GameOverBar, PurchaseBar } from './PhaseBars';
-import { SkipOffline } from './SkipOffline';
+import { HostPlayerActions } from './HostPlayerActions';
 import { formatMoney } from './theme';
 
 export interface ActionDockProps {
@@ -166,7 +166,7 @@ export function ActionDock({
               ? 'È offline. Un bot può giocare al suo posto finché non rientra.'
               : 'Il giocatore è offline: la partita riprende appena rientra.'}</span>
         </div>
-        <SkipOffline key={waitingOn.id} playerId={waitingOn.id} />
+        <HostPlayerActions key={waitingOn.id} playerId={waitingOn.id} />
       </section>
     );
   }

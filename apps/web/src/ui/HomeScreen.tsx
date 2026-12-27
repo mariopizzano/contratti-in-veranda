@@ -17,7 +17,7 @@ import { ConnectionBanner, ErrorBanner } from './Feedback';
 import { Field } from './controls';
 import { HowToPlayButton } from './HowToPlay';
 import { TokenPicker } from './TokenPicker';
-import { DurationField, RoomRulesFields, ThemeChooser } from './OptionsFields';
+import { RoomRulesFields, ThemeChooser } from './OptionsFields';
 import {
   DEFAULT_DISCLAIMER,
   PLAYER_COUNT_OPTIONS,
@@ -333,7 +333,6 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                       </select>
                     </Field>
                   </div>
-                    <DurationField settings={settings} onPatch={patchSettings} idPrefix="create" />
                     <RoomRulesFields
                       settings={settings}
                       onPatch={patchSettings}

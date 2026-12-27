@@ -39,12 +39,6 @@ const settingsFields = {
   }),
   auctionStartBid: integerField.min(1, 'minimo 1'),
   auctionMinIncrement: integerField.min(1, 'minimo 1'),
-  timeLimitMinutes: z.union([z.literal(0), z.literal(30), z.literal(45), z.literal(60), z.literal(90)], {
-    errorMap: () => ({ message: 'valori ammessi: 0, 30, 45, 60, 90' }),
-  }),
-  turnLimit: z.union([z.literal(0), z.literal(10), z.literal(20), z.literal(30)], {
-    errorMap: () => ({ message: 'valori ammessi: 0, 10, 20, 30' }),
-  }),
   maxPlayers: integerField.min(2, 'minimo 2').max(8, 'massimo 8'),
 };
 
@@ -55,8 +49,6 @@ const settingsFields = {
 export const roomSettingsSchema = z.object({
   ...settingsFields,
   buildWithoutMonopoly: booleanField.default(false),
-  timeLimitMinutes: settingsFields.timeLimitMinutes.default(0),
-  turnLimit: settingsFields.turnLimit.default(0),
 });
 
 /** Patch parziale delle impostazioni (campi sconosciuti scartati). */

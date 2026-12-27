@@ -1472,7 +1472,7 @@ function recordWorth(state: GameState, theme: Theme): void {
   if (stats.worth.length > MAX_WORTH_SAMPLES) stats.worth = stats.worth.filter((_, i) => i % 2 === 0);
 }
 
-function endGame(state: GameState, events: GameEvent[], theme: Theme, winnerId: PlayerId, byLimit: boolean): void {
+function endGame(state: GameState, events: GameEvent[], theme: Theme, winnerId: PlayerId): void {
   recordWorth(state, theme);
   state.winnerId = winnerId;
   state.phase = 'game_over';
@@ -1484,32 +1484,15 @@ function endGame(state: GameState, events: GameEvent[], theme: Theme, winnerId: 
   state.debtQueue = [];
   state.rollAgain = false;
   const standings = computeStandings(state, theme);
-  emit(state, events, { type: 'GameEnded', winnerId, standings, ...(byLimit ? { byLimit } : {}) });
+  emit(state, events, { type: 'GameEnded', winnerId, standings });
 }
 
-/** Chiude il turno di `fromId`: tocca al prossimo, oppure la partita finisce se il limite è raggiunto. */
+/** Chiude il turno di `fromId` e lo passa al prossimo. */
 function passTurn(state: GameState, events: GameEvent[], theme: Theme, fromId: PlayerId): void {
-  const turnLimit = state.options.turnLimit ?? 0;
-  if (state.finalTurn || (turnLimit > 0 && state.turnNumber >= turnLimit * state.players.length)) {
-    endGame(state, events, theme, computeStandings(state, theme)[0]!.playerId, true);
-    return;
-  }
   recordWorth(state, theme);
   const next = nextNonBankrupt(state, fromId);
   emit(state, events, { type: 'TurnEnded', playerId: fromId, nextPlayerId: next.id });
   beginTurn(state, events, next, state.turnNumber + 1);
-}
-
-/** Tempo scaduto: segna quello in corso come ultimo turno. */
-export function startFinalTurn(state: GameState): CommandResult {
-  if (state.phase === 'game_over' || state.finalTurn) {
-    return { ok: false, code: 'WRONG_PHASE', message: 'La partita è già alla fine.' };
-  }
-  const draft = cloneJson(state);
-  const events: GameEvent[] = [];
-  draft.finalTurn = true;
-  emit(draft, events, { type: 'TimeExpired' });
-  return { ok: true, state: draft, events };
 }
 
 function beginTurn(state: GameState, events: GameEvent[], next: PlayerState, turnNumber: number): void {
@@ -1701,7 +1684,7 @@ function applyBankruptcyElimination(
 
   const remaining = state.players.filter((p) => !p.bankrupt);
   if (remaining.length <= 1) {
-    endGame(state, events, theme, remaining[0]!.id, false);
+    endGame(state, events, theme, remaining[0]!.id);
     return true;
   }
   return false;

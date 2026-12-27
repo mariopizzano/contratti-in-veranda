@@ -126,8 +126,6 @@ export interface RoomRecord {
    * Dato di runtime: viene azzerato al caricamento dopo un riavvio (tutti offline = stanza congelata).
    */
   offlineSince?: Record<PlayerId, number>;
-  /** Partite a tempo: scorre solo con la partita attiva e almeno una persona connessa. */
-  clock?: { remainingMs: number; runningSince: number | null } | null;
 }
 
 export interface JoinRoomResult {
@@ -202,7 +200,7 @@ function revivePlayer(raw: unknown): RoomPlayerRecord | null {
   };
 }
 
-export function reviveRoom(raw: unknown): RoomRecord | null {
+function reviveRoom(raw: unknown): RoomRecord | null {
   const rec = asRecord(raw);
   if (!rec) return null;
   const code = normalizeRoomCode(rec.code);
@@ -263,15 +261,6 @@ export function reviveRoom(raw: unknown): RoomRecord | null {
         .slice(-MAX_EVENT_LOG)
     : [];
 
-  // Il tempo passato a server spento non conta: si riparte da quanto restava all'ultima attività.
-  const rawClock = asRecord(rec.clock);
-  let clock: RoomRecord['clock'] = null;
-  if (rawClock && typeof rawClock.remainingMs === 'number' && Number.isFinite(rawClock.remainingMs)) {
-    const since = typeof rawClock.runningSince === 'number' ? rawClock.runningSince : null;
-    const elapsed = since === null ? 0 : Math.max(0, updatedAt - since);
-    clock = { remainingMs: Math.max(0, rawClock.remainingMs - elapsed), runningSince: null };
-  }
-
   return {
     code,
     status,
@@ -287,7 +276,6 @@ export function reviveRoom(raw: unknown): RoomRecord | null {
     matchRecorded: rec.matchRecorded === true,
     finishedAt,
     offlineSince: {},
-    clock,
   };
 }
 
@@ -347,7 +335,6 @@ export class RoomManager {
   /* ------------------------------ persistenza ----------------------------- */
 
   private save(room: RoomRecord): void {
-    this.updateClock(room);
     this.saveStmt.run(room.code, JSON.stringify(room), room.updatedAt);
   }
 
@@ -358,29 +345,6 @@ export class RoomManager {
   private deleteRoom(code: string): void {
     this.rooms.delete(code);
     this.deleteRow(code);
-  }
-
-  /** Ferma o fa ripartire l'orologio della partita secondo lo stato della stanza. */
-  private updateClock(room: RoomRecord): void {
-    const clock = room.clock;
-    if (!clock) return;
-    const shouldRun =
-      room.status === 'playing' && !room.paused && !room.game?.finalTurn && clock.remainingMs > 0 && anyHumanConnected(room);
-    if (shouldRun === (clock.runningSince !== null)) return;
-    if (shouldRun) {
-      clock.runningSince = this.now();
-    } else {
-      clock.remainingMs = this.clockRemaining(room) ?? 0;
-      clock.runningSince = null;
-    }
-  }
-
-  /** Tempo di partita rimasto adesso, o null se la partita non è a tempo. */
-  clockRemaining(room: RoomRecord): number | null {
-    const clock = room.clock;
-    if (!clock) return null;
-    const elapsed = clock.runningSince === null ? 0 : this.now() - clock.runningSince;
-    return Math.max(0, clock.remainingMs - elapsed);
   }
 
   private touch(room: RoomRecord): void {
@@ -622,7 +586,6 @@ export class RoomManager {
       ...(p.isBot ? { isBot: true } : {}),
       ...(p.autopilot ? { autopilot: true } : {}),
     }));
-    const remainingMs = room.status === 'playing' ? this.clockRemaining(room) : null;
     return {
       code: room.code,
       status: room.status,
@@ -633,11 +596,15 @@ export class RoomManager {
       paused: room.paused,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
-      ...(remainingMs !== null ? { clock: { remainingMs, running: room.clock?.runningSince != null } } : {}),
     };
   }
 
+  /**
+   * Attesa prima di poter espellere qualcuno: solo per chi ha creato la stanza e si è appena
+   * disconnesso, così l'host provvisorio non può cacciarlo per un attimo di linea assente.
+   */
   private removableInMs(room: RoomRecord, playerId: PlayerId): number {
+    if (playerId !== room.originalHostId) return 0;
     const since = room.offlineSince?.[playerId] ?? this.now();
     return Math.max(0, since + OFFLINE_REMOVE_MS - this.now());
   }
@@ -1046,20 +1013,6 @@ export class RoomManager {
     return null;
   }
 
-  /** Scadenza dell'orologio: annuncia l'ultimo turno. Ritorna gli eventi da inviare. */
-  expireClock(code: string): GameEvent[] {
-    const room = this.get(code);
-    if (!room?.game || room.status !== 'playing' || !room.clock || !this.engine.startFinalTurn) return [];
-    if ((this.clockRemaining(room) ?? 1) > 0) return [];
-    const result = this.engine.startFinalTurn(room.game);
-    if (!result.ok) return [];
-    room.game = result.state;
-    room.eventLog = [...room.eventLog, ...result.events].slice(-MAX_EVENT_LOG);
-    this.touch(room);
-    this.save(room);
-    return result.events;
-  }
-
   startGame(code: string, actorId: PlayerId): OpResult<{ room: RoomRecord; state: GameState; events: GameEvent[] }> {
     const room = this.get(code);
     if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
@@ -1097,8 +1050,6 @@ export class RoomManager {
       turnTimerSeconds: s.turnTimerSeconds,
       auctionStartBid: s.auctionStartBid,
       auctionMinIncrement: s.auctionMinIncrement,
-      timeLimitMinutes: s.timeLimitMinutes ?? 0,
-      turnLimit: s.turnLimit ?? 0,
     };
     const theme = getTheme(s.themeId);
     if (!theme) return fail('INVALID_SETTINGS', 'Tema non disponibile.');
@@ -1135,9 +1086,6 @@ export class RoomManager {
         if (!player.connected) room.offlineSince[player.id] = now;
       }
     }
-    room.clock = options.timeLimitMinutes
-      ? { remainingMs: options.timeLimitMinutes * 60_000, runningSince: null }
-      : null;
     room.eventLog = created.events.slice(-MAX_EVENT_LOG);
     this.touch(room);
     this.save(room);
@@ -1215,11 +1163,10 @@ export class RoomManager {
     const target = room.players.find((p) => p.id === targetId);
     if (!target) return fail('PLAYER_NOT_FOUND', 'Giocatore non trovato nella stanza.');
     if (targetId !== actorId) {
-      if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può continuare senza un giocatore.');
-      if (target.connected) return fail('PLAYER_CONNECTED', `${target.name} è di nuovo in partita.`);
+      if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può espellere un giocatore.');
       const wait = this.removableInMs(room, targetId);
       if (wait > 0) {
-        return fail('TOO_EARLY', `Aspetta ancora ${Math.ceil(wait / 1000)} s prima di continuare senza ${target.name}.`);
+        return fail('TOO_EARLY', `Aspetta ancora ${Math.ceil(wait / 1000)} s prima di espellere ${target.name}.`);
       }
     }
     const theme = getTheme(room.game.themeId);
@@ -1239,6 +1186,12 @@ export class RoomManager {
     room.eventLog = [...room.eventLog, ...result.events].slice(-MAX_EVENT_LOG);
     const finished = result.state.phase === 'game_over';
     const summary = finished ? this.finalizeMatch(room) : null;
+    if (targetId !== actorId) {
+      // Chi viene espulso lascia anche la stanza: non assiste al resto e non torna per la rivincita.
+      room.players = room.players.filter((p) => p.id !== targetId);
+      if (room.offlineSince) delete room.offlineSince[targetId];
+      if (room.originalHostId === targetId) room.originalHostId = actorId;
+    }
     if (!finished) this.touch(room);
     this.save(room);
     return ok({ room, events: result.events, finished, summary });
@@ -1397,7 +1350,6 @@ export class RoomManager {
     room.offlineSince = {};
     this.assignHost(room, restoredHost);
     room.originalHostId = room.hostId;
-    room.clock = null;
     for (const player of room.players) {
       player.ready = player.isBot === true;
       delete player.autopilot;

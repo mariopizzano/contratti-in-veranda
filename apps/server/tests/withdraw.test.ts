@@ -57,12 +57,23 @@ describe('game:withdraw', () => {
     expect(ts.server.rooms.get(code)!.players).toHaveLength(3);
   });
 
-  it('l’host esclude solo chi è offline da abbastanza tempo', async () => {
-    const { a, b, c, code, updates } = await start();
+  it('l’host espelle chi è collegato: esce anche dalla stanza e non può rientrare', async () => {
+    const { a, b, c, code } = await start();
     const target = { playerId: c.session.playerId };
+    const kicked = collectEvents<{ reason: string }>(c.socket, 'room:kicked');
     expect(await emitAck(b.socket, 'game:withdraw', target)).toMatchObject({ ok: false, code: 'NOT_HOST' });
-    expect(await emitAck(a.socket, 'game:withdraw', target)).toMatchObject({ ok: false, code: 'PLAYER_CONNECTED' });
+    expect((await emitAck(a.socket, 'game:withdraw', target)).ok).toBe(true);
+    expect((await kicked.waitFor(() => true)).reason).toContain('espulso');
+    expect(bankrupt(code, target.playerId)).toBe(true);
+    expect(ts.server.rooms.get(code)!.players.map((p) => p.name)).toEqual(['Mario', 'Luigi']);
+    expect(await emitAck(c.socket, 'room:join', { code })).toMatchObject({ ok: false, code: 'ROOM_IN_PROGRESS' });
+    expect(await emitAck(c.socket, 'game:command', { command: { type: 'ROLL_DICE' } })).toMatchObject({ code: 'NOT_IN_ROOM' });
+  });
 
+  it('chi ha creato la stanza non si espelle per una breve disconnessione', async () => {
+    const { a: c, b: a, c: b, code } = await start();
+    const target = { playerId: c.session.playerId };
+    const updates = collectEvents<RoomState>(a.socket, 'room:update');
     await closeClient(c.socket);
     const offline = await updates.waitFor((r: RoomState) => r.players.some((p) => !p.connected));
     expect(offline.players.find((p) => !p.connected)!.removableInMs).toBe(OFFLINE_REMOVE_MS);
@@ -73,6 +84,7 @@ describe('game:withdraw', () => {
     expect(await emitAck(b.socket, 'game:withdraw', target)).toMatchObject({ ok: false, code: 'NOT_HOST' });
     expect((await emitAck(a.socket, 'game:withdraw', target)).ok).toBe(true);
     expect(bankrupt(code, target.playerId)).toBe(true);
+    expect(ts.server.rooms.get(code)).toMatchObject({ hostId: a.session.playerId, originalHostId: a.session.playerId });
   });
 
   it('se resta un solo giocatore la partita finisce', async () => {

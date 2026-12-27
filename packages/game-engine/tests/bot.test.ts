@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, PlayerId } from '@monopoly/protocol';
-import { applyCommand, chooseBotCommand, createGame, startFinalTurn } from '../src/index';
+import { applyCommand, chooseBotCommand, createGame } from '../src/index';
 import { P1, P2, P3, forceDice, makeGame, makeOptions, makePlayers, makeTheme, ok, playerOf, setCash, setOwner, setPosition, startTurnFor } from './fixture';
 
 const theme = makeTheme();
@@ -81,48 +81,13 @@ describe('bot', () => {
   });
 });
 
-describe('durata e statistiche', () => {
-  function endTurn(state: GameState) {
-    state.phase = 'awaiting_end_turn';
-    return ok(state, state.activePlayerId, { type: 'END_TURN' }, theme);
-  }
-
-  it('limite di turni: finisce dopo N turni a testa e vince il patrimonio più alto', () => {
-    const game = makeGame({ turnLimit: 2 }, 2);
-    setCash(game.state, P2, 1600);
-    let state = game.state;
-    for (let i = 0; i < 3; i++) {
-      state = endTurn(state).state;
-      expect(state.phase).toBe('awaiting_roll');
-    }
-    const last = endTurn(state);
-    expect(last.state).toMatchObject({ phase: 'game_over', winnerId: P2 });
-    expect(last.events).toHaveLength(1);
-    expect(last.events[0]).toMatchObject({ type: 'GameEnded', byLimit: true });
-  });
-
-  it('tempo scaduto: si finisce il turno in corso; ipotecare non fa vincere', () => {
-    const game = makeGame({}, 2);
-    startTurnFor(game, P1);
-    setOwner(game.state, 39, P1);
-    setOwner(game.state, 37, P2);
-    setCash(game.state, P2, 1600);
-    const started = startFinalTurn(game.state);
-    if (!started.ok) throw new Error(started.message);
-    expect(started.state.phase).toBe('awaiting_roll');
-    expect(startFinalTurn(started.state).ok).toBe(false);
-    started.state.phase = 'awaiting_end_turn';
-    const mortgaged = ok(started.state, P1, { type: 'MORTGAGE_PROPERTY', spaceIndex: 39 }, theme).state;
-    expect(playerOf(mortgaged, P1).cash).toBe(1700);
-    expect(endTurn(mortgaged).state.winnerId).toBe(P2);
-  });
-
+describe('statistiche di fine partita', () => {
   it('statistiche: un campione per turno, affitti e affitto più caro', () => {
-    const { state } = play('stats', 3, { turnLimit: 100 });
+    const { state } = play('bot-0', 2);
     expect(state.phase).toBe('game_over');
     const { worth, rent, topRent } = state.stats!;
     expect(worth.length).toBeLessThanOrEqual(201);
-    expect(worth.at(-1)!.values).toHaveLength(3);
+    expect(worth.at(-1)!.values).toHaveLength(2);
     expect(Math.max(...Object.values(rent))).toBeGreaterThanOrEqual(topRent!.amount);
   });
 });

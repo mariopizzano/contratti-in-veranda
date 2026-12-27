@@ -234,10 +234,6 @@ export interface RoomOptions {
   turnTimerSeconds: number;
   auctionStartBid: number;
   auctionMinIncrement: number;
-  /** Durata in minuti (0 = nessun limite). Allo scadere si finisce il turno e vince il patrimonio più alto. */
-  timeLimitMinutes?: number;
-  /** Turni a testa (0 = nessun limite); poi vince il patrimonio più alto. */
-  turnLimit?: number;
 }
 
 /** Pausa minima (ms) tra due offerte accettate dello stesso giocatore in un'asta. */
@@ -261,8 +257,6 @@ export const DEFAULT_ROOM_OPTIONS: RoomOptions = {
   turnTimerSeconds: 0,
   auctionStartBid: 10,
   auctionMinIncrement: 1,
-  timeLimitMinutes: 0,
-  turnLimit: 0,
 };
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -418,8 +412,6 @@ export interface GameState {
   /** Stato interno del PRNG (mulberry32). Non esporre al client. */
   rngState: number;
   nextTradeSeq: number;
-  /** true = tempo scaduto: la partita finisce alla chiusura del turno in corso. */
-  finalTurn?: boolean;
   /** Numeri per la schermata finale; nella vista compaiono solo a partita finita. */
   stats?: GameStats;
   /** Interni al motore, mai presenti in GameView. */
@@ -457,7 +449,6 @@ export interface GameView {
   buildings: { houses: number; hotels: number };
   winnerId: PlayerId | null;
   seq: number;
-  finalTurn?: boolean;
   /** Solo a partita finita. */
   stats?: GameStats;
 }
@@ -783,13 +774,6 @@ export interface GameEndedEvent extends EventBase {
   type: 'GameEnded';
   winnerId: PlayerId;
   standings: Standing[];
-  /** true = finita per tempo o turni, non per bancarotta */
-  byLimit?: boolean;
-}
-
-/** Il tempo della partita è scaduto: quello in corso è l'ultimo turno. */
-export interface TimeExpiredEvent extends EventBase {
-  type: 'TimeExpired';
 }
 
 export type GameEvent =
@@ -825,7 +809,6 @@ export type GameEvent =
   | DebtPaidEvent
   | BankruptEvent
   | TurnEndedEvent
-  | TimeExpiredEvent
   | GameEndedEvent;
 
 export type GameEventType = GameEvent['type'];
@@ -864,8 +847,6 @@ export interface RoomState {
   paused: boolean;
   createdAt: number;
   updatedAt: number;
-  /** Partite a tempo: ms rimasti adesso e se l'orologio sta scorrendo. */
-  clock?: { remainingMs: number; running: boolean };
 }
 
 /** Reazioni rapide; 'hop' e 'bump' muovono anche le pedine. */

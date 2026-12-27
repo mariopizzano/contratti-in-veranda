@@ -120,7 +120,6 @@ const EVENT_LABELS: Partial<Record<GameEvent['type'], string>> = {
   DebtPaid: 'Debito saldato',
   Bankrupt: 'Bancarotta',
   TurnEnded: 'Fine turno',
-  TimeExpired: 'Tempo scaduto',
   GameEnded: 'Fine partita',
 };
 
@@ -213,7 +212,7 @@ export interface GameStoreState {
   setReactionsOn(on: boolean): void;
   returnToLobby(): void;
   setPaused(paused: boolean): void;
-  /** Ritiro proprio, oppure (host) esclusione di un giocatore offline. */
+  /** Ritiro proprio, oppure (host) espulsione di un altro giocatore. */
   withdraw(playerId: string): Promise<Ack>;
   sendCommand(command: GameCommand): Promise<Ack>;
   setAnimSpeed(speed: AnimationSpeed): void;

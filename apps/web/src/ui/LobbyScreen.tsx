@@ -38,7 +38,7 @@ import { ConnectionBanner, ErrorBanner } from './Feedback';
 import { Field, Switch } from './controls';
 import { HowToPlayButton } from './HowToPlay';
 import { TokenPicker } from './TokenPicker';
-import { DurationField, RoomRulesFields, ThemeChooser } from './OptionsFields';
+import { RoomRulesFields, ThemeChooser } from './OptionsFields';
 import { TokenGlyph } from './tokens';
 import { useCopyFeedback } from './clipboard';
 import {
@@ -48,7 +48,6 @@ import {
   chosenName,
   cleanName,
   currencyOf,
-  durationOption,
   formatMoney,
   getThemeSafe,
   inviteLinkFor,
@@ -90,7 +89,6 @@ export function ruleSummaryItems(settings: RoomSettings): RuleSummaryItem[] {
     { label: 'Tema', value: themeName(settings.themeId) },
     { label: 'Posti', value: `Fino a ${settings.maxPlayers} giocatori` },
     { label: 'Capitale iniziale', value: money(settings.startingCash) },
-    { label: 'Durata', value: durationOption(settings).label },
     {
       label: 'Asta',
       value: settings.auction
@@ -127,8 +125,6 @@ function RuleGlyph({ label }: { label: string }) {
       return <Users size={14} aria-hidden="true" />;
     case 'Capitale iniziale':
       return <Wallet size={14} aria-hidden="true" />;
-    case 'Durata':
-      return <Hourglass size={14} aria-hidden="true" />;
     case 'Asta':
       return <Gavel size={14} aria-hidden="true" />;
     case 'Parcheggio Gratuito':
@@ -248,7 +244,6 @@ function HostSettings({ room }: { room: RoomState }) {
           </select>
         </Field>
       </div>
-      <DurationField settings={settings} onPatch={updateSettings} idPrefix="lobby" />
 
       <details className="adv lobby-adv">
         <summary className="adv__summary">

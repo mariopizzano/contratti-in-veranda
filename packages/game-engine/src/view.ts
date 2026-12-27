@@ -116,7 +116,6 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): GameView {
     buildings: { houses: state.buildings.houses, hotels: state.buildings.hotels },
     winnerId: state.winnerId,
     seq: state.seq,
-    ...(state.finalTurn ? { finalTurn: true } : {}),
     ...(state.phase === 'game_over' && state.stats ? { stats: structuredClone(state.stats) } : {}),
   };
 }

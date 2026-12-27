@@ -19,7 +19,6 @@ export function GameResults({ game, theme, myId }: { game: GameView; theme: Them
         b.worth - a.worth ||
         b.player.cash - a.player.cash,
     );
-  const byLimit = rows.filter((r) => !r.player.bankrupt).length > 1;
   const stats = game.stats;
   const best = Object.entries(stats?.rent ?? {}).sort((a, b) => b[1] - a[1])[0];
   const top = stats?.topRent;
@@ -36,10 +35,7 @@ export function GameResults({ game, theme, myId }: { game: GameView; theme: Them
   return (
     <section className="results" aria-labelledby="results-title">
       <header className="results__head">
-        <div>
-          <h2 id="results-title">Risultati</h2>
-          {byLimit ? <p>Limite raggiunto: vince il patrimonio più alto.</p> : null}
-        </div>
+        <h2 id="results-title">Risultati</h2>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
           <ChevronDown size={15} aria-hidden="true" /> Guarda il tavolo
         </button>

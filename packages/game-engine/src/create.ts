@@ -56,12 +56,6 @@ export function createGame(input: CreateGameInput): { state: GameState; events: 
   if (options.buildWithoutMonopoly !== undefined && typeof options.buildWithoutMonopoly !== 'boolean') {
     throw new Error('createGame: options.buildWithoutMonopoly deve essere un booleano');
   }
-  for (const key of ['timeLimitMinutes', 'turnLimit'] as const) {
-    const value = options[key];
-    if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
-      throw new Error(`createGame: options.${key} deve essere un intero >= 0`);
-    }
-  }
   if (typeof seed !== 'string') {
     throw new Error('createGame: seed deve essere una stringa');
   }
@@ -109,8 +103,6 @@ export function createGame(input: CreateGameInput): { state: GameState; events: 
     turnTimerSeconds: options.turnTimerSeconds ?? 0,
     auctionStartBid: options.auctionStartBid ?? 10,
     auctionMinIncrement: options.auctionMinIncrement ?? 1,
-    timeLimitMinutes: options.timeLimitMinutes ?? 0,
-    turnLimit: options.turnLimit ?? 0,
   };
 
   let rngState = hashSeed(seed);

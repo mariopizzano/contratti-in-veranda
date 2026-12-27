@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { Bot, Building2, Handshake, Lock, WifiOff, X } from 'lucide-react';
 import type { GameView, Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
-import { SkipOffline } from './SkipOffline';
+import { HostPlayerActions } from './HostPlayerActions';
 import { TokenGlyph } from './tokens';
 import { useSheetDismiss } from './useSheetDismiss';
 import {
@@ -163,7 +163,7 @@ export function PlayerSheet({ game, theme, myId, playerId, connected, onClose, o
           >
             <Handshake size={16} aria-hidden="true" /> Proponi uno scambio
           </button>
-          <SkipOffline playerId={player.id} />
+          <HostPlayerActions playerId={player.id} />
         </div>
       )}
     </aside>

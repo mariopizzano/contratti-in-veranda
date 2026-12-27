@@ -3,7 +3,7 @@ import {
   createRoomAsHost, expectNoErrors, joinRoomViaInvite, latestGame, openMenu, openPlayer, startGameFromLobby, waitForPresentationIdle,
 } from './helpers';
 
-test('chi resta continua senza il giocatore offline, poi un ritiro chiude la partita', async ({ browser }, info) => {
+test('l\'host espelle un giocatore collegato, poi un ritiro chiude la partita', async ({ browser }, info) => {
   const players = [
     await openPlayer(browser, 'Alice'),
     await openPlayer(browser, 'Bob'),
@@ -14,32 +14,31 @@ test('chi resta continua senza il giocatore offline, poi un ritiro chiude la par
     await joinRoomViaInvite(players[1]!, code);
     await joinRoomViaInvite(players[2]!, code);
     await startGameFromLobby(players[0]!, players.slice(1));
-    const game = latestGame(players.map((p) => p.socket))!;
-    const activeName = game.players.find((p) => p.id === game.activePlayerId)!.name;
-    const gone = players.find((p) => p.name === activeName)!;
-    const rest = players.filter((p) => p !== gone);
-    for (const p of rest) await waitForPresentationIdle(p.page);
+    const [host, other, gone] = players as [(typeof players)[number], (typeof players)[number], (typeof players)[number]];
+    for (const p of players) await waitForPresentationIdle(p.page);
 
-    // Se esce l'host, il ruolo passa a uno dei due rimasti: il comando compare a uno solo.
-    await gone.close();
-    const label = new RegExp(`Continua senza ${gone.name}`);
-    const button = (p: (typeof rest)[number]) => p.page.locator('.hud-dock-wrap').getByRole('button', { name: label });
-    await expect.poll(async () => (await button(rest[0]!).count()) + (await button(rest[1]!).count())).toBe(1);
-    const host = (await button(rest[0]!).count()) ? rest[0]! : rest[1]!;
-    const other = host === rest[0] ? rest[1]! : rest[0]!;
-    await expect(button(host)).toBeDisabled();
-    await host.page.screenshot({ path: info.outputPath('attesa.png') });
-    await expect(button(host)).toBeEnabled({ timeout: 70_000 });
-    await button(host).click();
-    await host.page.screenshot({ path: info.outputPath('conferma.png') });
+    // Il comando sta nella scheda del giocatore e lo vede solo l'host.
+    const label = `Espelli ${gone.name}`;
+    const openSheet = (p: typeof host) =>
+      p.page.locator('.hud-rail-card').filter({ hasText: gone.name }).getByRole('button').click();
+    await openSheet(other);
+    await expect(other.page.getByRole('button', { name: 'Proponi uno scambio' })).toBeVisible();
+    await expect(other.page.getByRole('button', { name: label })).toHaveCount(0);
+    await other.page.getByRole('button', { name: 'Chiudi scheda giocatore' }).click();
+    await openSheet(host);
+    await host.page.screenshot({ path: info.outputPath('scheda.png') });
+    await host.page.getByRole('button', { name: label }).click();
     await host.page.setViewportSize({ width: 390, height: 844 });
     await host.page.waitForTimeout(800);
     await host.page.screenshot({ path: info.outputPath('conferma-mobile.png') });
     await host.page.getByRole('button', { name: 'Conferma', exact: true }).click();
 
+    await expect(gone.page.getByText('L\'host ti ha espulso dalla partita.')).toBeVisible();
+    await expect(gone.page.locator('#create-name')).toBeVisible();
+    await gone.page.screenshot({ path: info.outputPath('espulso.png') });
     await waitForPresentationIdle(host.page);
     await waitForPresentationIdle(other.page);
-    const after = latestGame(rest.map((p) => p.socket))!;
+    const after = latestGame([host.socket, other.socket])!;
     expect(after.phase).toBe('awaiting_roll');
     expect(after.players.find((p) => p.name === gone.name)!.bankrupt).toBe(true);
 
@@ -51,7 +50,7 @@ test('chi resta continua senza il giocatore offline, poi un ritiro chiude la par
     await yes.click();
     await expect(host.page.getByText(`Vincitore: ${host.name}`)).toBeVisible();
     await expect(other.page.getByText(`Vincitore: ${host.name}`)).toBeVisible();
-    expectNoErrors(rest.map((p) => p.diagnostics));
+    expectNoErrors(players.map((p) => p.diagnostics));
   } finally {
     for (const p of players) await p.close();
   }

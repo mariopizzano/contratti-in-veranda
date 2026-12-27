@@ -214,15 +214,6 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
   const reactionCooldown = new KeyedCooldown(REACTION_COOLDOWN_MS);
 
   const timers = new TimerService(scheduler, (code) => handleTimerFire(code));
-  const clockTimers = new TimerService(scheduler, (code) => {
-    const events = rooms.expireClock(code);
-    if (events.length > 0) {
-      emitGameUpdate(code, events, false);
-      broadcastRoom(code);
-    }
-    syncTimer(code);
-  });
-
   /* Bot: una mossa alla volta, dopo il tempo delle animazioni degli ultimi eventi. */
   const botTimers = new TimerService(scheduler, (code) => playBotMove(code));
   const botReadyAt = new Map<string, number>();
@@ -368,10 +359,6 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
 
   function syncTimer(code: string): void {
     const room = rooms.get(code);
-
-    const remaining = room?.clock?.runningSince != null ? rooms.clockRemaining(room) : null;
-    if (remaining === null) clockTimers.cancel(code);
-    else clockTimers.schedule(code, remaining);
 
     if (room && botMove(room)) botTimers.schedule(code, Math.max(0, (botReadyAt.get(code) ?? 0) - now()));
     else botTimers.cancel(code);
@@ -741,6 +728,11 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
         const res = rooms.withdrawPlayer(code, socket.data.session.uid, parsed.data.playerId);
         if (!res.ok) return errAck(res.code, res.message);
+        if (parsed.data.playerId !== socket.data.session.uid) {
+          notifyAndDetachPlayer(code, parsed.data.playerId, 'room:kicked', {
+            reason: 'L\'host ti ha espulso dalla partita.',
+          });
+        }
         emitGameUpdate(code, res.value.events, false);
         broadcastRoom(code);
         syncTimer(code);
@@ -841,7 +833,6 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     },
     cancelRoomTimer(code: string): void {
       timers.cancel(code);
-      clockTimers.cancel(code);
       botTimers.cancel(code);
       botReadyAt.delete(code);
     },
@@ -850,7 +841,6 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     },
     close(): void {
       timers.clear();
-      clockTimers.clear();
       botTimers.clear();
     },
   };

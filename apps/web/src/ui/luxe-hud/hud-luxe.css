@@ -3165,7 +3165,7 @@
   }
 }
 
-/* «Continua senza [nome]»: barra di attesa, asta e scheda giocatore. */
+/* Espulsione e sostituzione con un bot: barra di attesa, asta e scheda giocatore. */
 .ui-hud .skip-offline {
   display: flex;
   flex-wrap: wrap;
@@ -3201,16 +3201,6 @@
   .ui-hud .skip-offline .btn {
     flex: 1 1 0;
   }
-}
-
-/* Quanto manca alla fine (partite a tempo o a turni) */
-.ui-hud .hud-turn-pill__limit {
-  flex: none;
-  padding-left: 9px;
-  border-left: 1px solid var(--line);
-  color: var(--c-ink-3);
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Reazioni */
@@ -3401,12 +3391,6 @@
 .ui-hud .results__head h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-
-.ui-hud .results__head p {
-  margin: 2px 0 0;
-  color: var(--c-ink-3);
-  font-size: 0.84rem;
 }
 
 .ui-hud .results__body {
