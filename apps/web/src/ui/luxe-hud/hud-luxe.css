@@ -1002,6 +1002,53 @@
   white-space: nowrap;
 }
 
+/* Risultato del tiro: cartellino sotto la barra in alto, leggibile da tutto il tavolo. */
+.ui-hud .hud-roll {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ui-hud .hud-roll .roll-summary {
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  border-color: var(--c-accent-line);
+  background: #fffdf8;
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--c-shadow) 35%, transparent);
+  white-space: nowrap;
+}
+
+.ui-hud .hud-roll .roll-summary__dice .die--sm {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 8px;
+  gap: 2px;
+}
+
+.ui-hud .hud-roll .roll-summary__expr {
+  font-size: 1.1rem;
+}
+
+.ui-hud .hud-roll .roll-summary__total {
+  font-size: 1.6rem;
+}
+
+.ui-hud .hud-roll .roll-summary__badge {
+  font-size: 0.7rem;
+}
+
+/* Telefono in orizzontale: in alto coprirebbe il nome del contratto, sta in basso al centro. */
+@media (max-width: 1099px) and (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  .ui-hud .hud-roll {
+    position: fixed;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* --------------------------------------------------------------------------
    Fasi guidate: prigione, acquisto, asta, carta, debito, game over
    -------------------------------------------------------------------------- */

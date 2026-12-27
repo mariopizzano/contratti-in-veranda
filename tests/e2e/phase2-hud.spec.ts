@@ -112,8 +112,7 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
       );
       expect(earlySr).not.toMatch(/lancia i dadi/i);
 
-      // Per tutta la durata di "Azione in corso…": nessun totale, nessuna espressione,
-      // nessun pulsante nella dock, nessuna voce di registro visibile e nessuna modale.
+      // Per tutta la durata di "Azione in corso…": nessun pulsante nella dock, nessuna voce di registro visibile e nessuna modale.
       let sawBusy = false;
       let samples = 0;
       const deadline = Date.now() + 25_000;
@@ -130,7 +129,6 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
           const dock = document.querySelector('.hud-dock-wrap');
           return {
             busy: visible.includes('Azione in corso'),
-            rollSummary: document.querySelectorAll('.roll-summary').length,
             dialogs: document.querySelectorAll('[role="dialog"]').length,
             visibleText: visible,
             dockButtons: dock ? dock.querySelectorAll('button').length : -1,
@@ -140,11 +138,6 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
         if (snap.busy) {
           sawBusy = true;
           samples += 1;
-          expect(snap.rollSummary, 'RollSummary non deve comparire durante Azione in corso').toBe(0);
-          expect(snap.visibleText, 'nessun "Totale" durante Azione in corso').not.toMatch(/totale/i);
-          expect(snap.visibleText, 'nessuna espressione dadi durante Azione in corso').not.toMatch(
-            /\d\s*\+\s*\d\s*=\s*\d/,
-          );
           expect(snap.dialogs, 'nessuna modale di gioco durante Azione in corso').toBe(0);
           expect(snap.dockButtons, 'nessun comando nella barra durante Azione in corso').toBe(0);
           expect(snap.menuVisible, 'nessun registro visibile durante Azione in corso').toBe(false);
@@ -156,8 +149,7 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
       }
       expect(sawBusy, 'barra "Azione in corso…" osservata').toBe(true);
       expect(samples).toBeGreaterThan(0);
-      // A coda finita il risultato può già comparire nella dock del turno (awaiting_end_turn) oppure
-      // restare nascosto dietro un prompt di fase: l'invariante è che durante il busy non ci fosse.
+      // Il cartellino del tiro compare appena i dadi si fermano, anche mentre la pedina cammina.
       expect(await active.page.locator('[role="dialog"]').count()).toBe(0);
 
       // La voce di registro del tiro esiste nella schermata Menu (Ultime azioni), non nell'HUD.
@@ -166,7 +158,7 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
       await expect(active.page.locator('.menu-log')).toContainText(/\d+\s*\+\s*\d+\s*=\s*\d+/);
       await closeMenu(active.page);
 
-      // Risolve eventuali prompt (acquisto/carta/debito) per arrivare alla barra con RollSummary.
+      // Risolve eventuali prompt (acquisto/carta/debito) per arrivare a fine mossa.
       for (let round = 0; round < 6; round++) {
         await waitForPresentationIdle(active.page);
         const purchaseBar = active.page.locator('.hud-dock-wrap .phase-bar--purchase');
@@ -198,7 +190,7 @@ test.describe('HUD Fase 2 — risultato dadi ritardato e camera', () => {
       const total = rollEvent!.total;
       expect(total).toBe(d1 + d2);
 
-      const summary = active.page.locator('.hud-dock-wrap .roll-summary');
+      const summary = active.page.locator('.hud-roll .roll-summary');
       await expect(summary).toBeVisible({ timeout: 15_000 });
       const expectedLabel = `Risultato dei dadi: ${d1} più ${d2}, totale ${total}${rollEvent!.doubles ? ', doppio' : ''}`;
       await expect(summary).toHaveAttribute('aria-label', expectedLabel);

@@ -28,14 +28,13 @@ export function DiceFace({ value, size = 'md' }: { value: number; size?: 'sm' | 
  * Riepilogo sobrio del tiro (es. `4 + 3 = 7`, con evidenza del doppio).
  *
  * Legge SOLO `store.presentedRoll`, aggiornato dalla regia quando i dadi 3D si fermano:
- * non accetta un tiro da fuori e non usa mai `game.lastRoll`. Durante `presentation.busy`
- * (lancio in corso) non mostra nulla: né facce né totale.
+ * non accetta un tiro da fuori e non usa mai `game.lastRoll`. Lo store lo azzera quando parte un
+ * nuovo lancio, quindi il totale non si vede prima dei dadi e resta a schermo fino al tiro dopo.
  */
 export function RollSummary({ className = '' }: { className?: string }) {
   const roll = useGameStore((s) => s.presentedRoll);
-  const busy = useGameStore((s) => s.presentation.busy);
 
-  if (busy || !roll) return null;
+  if (!roll) return null;
 
   const [first, second] = roll.dice;
   const label = `Risultato dei dadi: ${first} più ${second}, totale ${roll.total}${roll.doubles ? ', doppio' : ''}`;
