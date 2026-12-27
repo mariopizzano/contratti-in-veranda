@@ -403,6 +403,7 @@ export async function createRoomAsHost(
     await expect(page.locator('label.theme-option--cc input[type="radio"]')).toBeChecked();
   }
   if (opts.startingCash !== undefined) {
+    await ensureAdvancedOpen(page);
     await page.locator('#create-cash').selectOption(String(opts.startingCash));
   }
   if (opts.auction === false) {

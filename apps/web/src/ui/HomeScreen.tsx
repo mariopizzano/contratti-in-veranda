@@ -15,12 +15,14 @@ import { useGameStore } from '../store/gameStore';
 import { BrandLink } from './Brand';
 import { ConnectionBanner, ErrorBanner } from './Feedback';
 import { Field } from './controls';
+import { HowToPlayButton } from './HowToPlay';
 import { TokenPicker } from './TokenPicker';
 import { RoomRulesFields, ThemeChooser } from './OptionsFields';
 import {
   DEFAULT_DISCLAIMER,
   PLAYER_COUNT_OPTIONS,
   STARTING_CASH_OPTIONS,
+  chosenName,
   cleanName,
   currencyOf,
   formatMoney,
@@ -69,8 +71,11 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
     if (room?.code) navigate(`/r/${room.code}`, { replace: true });
   }, [room?.code, navigate]);
 
+  /** Su telefono si mostra un modulo alla volta. */
+  const [mode, setMode] = useState<'create' | 'join'>('create');
+
   /* ------------------------------ creazione ------------------------------- */
-  const [createName, setCreateName] = useState(session?.name ?? '');
+  const [createName, setCreateName] = useState(chosenName(session?.name));
   const createNameTouched = useRef(false);
   const createNameRef = useRef<HTMLInputElement>(null);
   const [createToken, setCreateToken] = useState<TokenId>('tophat');
@@ -80,7 +85,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
   const [createAttempted, setCreateAttempted] = useState(false);
 
   useEffect(() => {
-    if (!createNameTouched.current && session?.name) setCreateName(session.name);
+    if (!createNameTouched.current && session?.name) setCreateName(chosenName(session.name));
   }, [session?.name]);
 
   const patchSettings = (patch: Partial<RoomSettings>) => {
@@ -117,7 +122,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
 
   /* -------------------------------- ingresso ------------------------------- */
   const [code, setCode] = useState('');
-  const [joinName, setJoinName] = useState(session?.name ?? '');
+  const [joinName, setJoinName] = useState(chosenName(session?.name));
   const joinNameTouched = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const joinNameRef = useRef<HTMLInputElement>(null);
@@ -127,7 +132,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
   const [joinAttempted, setJoinAttempted] = useState(false);
 
   useEffect(() => {
-    if (!joinNameTouched.current && session?.name) setJoinName(session.name);
+    if (!joinNameTouched.current && session?.name) setJoinName(chosenName(session.name));
   }, [session?.name]);
 
   const joinTokenTheme = getThemeSafe('classic');
@@ -165,9 +170,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
 
   const disclaimer = THEMES.classic?.art?.disclaimer?.trim() || DEFAULT_DISCLAIMER;
   const credit = THEMES.classic?.art?.credit?.trim();
-  const advSummary = `${settings.auction ? 'Asta attiva' : 'Senza asta'} · ${
-    settings.turnTimerSeconds > 0 ? `timer ${settings.turnTimerSeconds}s` : 'nessun timer'
-  }`;
+  const advSummary = `${settings.maxPlayers} posti · ${formatMoney(settings.startingCash, createCurrency)} a testa`;
 
   return (
     <div className="ui-screen ui-home">
@@ -182,30 +185,63 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
           </div>
         </header>
 
-        <main className="home-main">
+        <main className="home-main" data-mode={mode}>
           <section className="home-hero" aria-labelledby="home-title">
             <div>
               <h1 id="home-title" className="home-title">
                 Il gioco che prende vita
               </h1>
-              <p className="home-hero__lead">Crea un tavolo privato o entra con il codice dei tuoi amici.</p>
+              <p className="home-hero__lead">
+                Gioca a Monopoly con i tuoi amici, ognuno dal proprio telefono o computer. Da 2 a 8 giocatori.
+              </p>
             </div>
-            <p className={`home-trust-badge home-trust-badge--${connection === 'connected' ? 'ok' : 'warn'}`} role="status">
-              {connection === 'connected' ? 'Connesso' : connection === 'offline' ? 'Offline' : 'Connessione in corso…'}
-            </p>
+            <div className="home-hero__side">
+              <HowToPlayButton />
+              <p className={`home-trust-badge home-trust-badge--${connection === 'connected' ? 'ok' : 'warn'}`} role="status">
+                {connection === 'connected' ? 'Connesso' : connection === 'offline' ? 'Offline' : 'Connessione in corso…'}
+              </p>
+            </div>
           </section>
+
+          <ol className="home-steps" aria-label="Come iniziare">
+            <li>
+              <span>
+                <strong>Crea la stanza</strong> con il tuo nome
+              </span>
+            </li>
+            <li>
+              <span>
+                <strong>Manda il link</strong> ai tuoi amici
+              </span>
+            </li>
+            <li>
+              <span>
+                <strong>Avvia la partita</strong> quando ci siete tutti
+              </span>
+            </li>
+          </ol>
 
           <div className="home-alerts">
             <ErrorBanner />
             <ConnectionBanner />
           </div>
 
-          <section className="home-grid" aria-label="Crea una stanza o entra con un codice">
+          <div className="home-choice" role="group" aria-label="Che cosa vuoi fare?">
+            <button type="button" aria-pressed={mode === 'create'} onClick={() => setMode('create')}>
+              Nuova partita
+            </button>
+            <button type="button" aria-pressed={mode === 'join'} onClick={() => setMode('join')}>
+              Ho un codice
+            </button>
+          </div>
+
+          <section className="home-grid" data-mode={mode} aria-label="Crea una stanza o entra con un codice">
             {/* --------------------------- Crea stanza --------------------------- */}
             <article className="ui-card home-card home-card--create" aria-labelledby="home-create-title">
               <h2 id="home-create-title" className="card-title">
                 Crea una stanza
               </h2>
+              <p className="home-card__lead">Per iniziare tu e invitare gli altri. Basta il nome, il resto è già pronto.</p>
 
               <form className="form-stack home-form" onSubmit={handleCreate} noValidate>
                 <div className="home-form-group">
@@ -213,7 +249,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                     id="create-name"
                     label="Il tuo nome"
                     error={createNameError}
-                    hint="Da 2 a 20 caratteri, visibile agli altri giocatori."
+                    hint="È il nome che vedranno i tuoi amici."
                   >
                     <input
                       ref={createNameRef}
@@ -250,7 +286,23 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                     onChange={(themeId) => patchSettings({ themeId })}
                     name="create-theme"
                   />
+                </div>
 
+                <details className="adv">
+                  <summary className="adv__summary">
+                    <span className="adv__summary-main">
+                      <SlidersHorizontal size={16} aria-hidden="true" />
+                      <span>Cambia le regole (facoltativo)</span>
+                    </span>
+                    <span className="adv__summary-side">
+                      <span className="adv__summary-meta">{advSummary}</span>
+                      <ChevronDown size={18} aria-hidden="true" className="adv__chevron" />
+                    </span>
+                  </summary>
+                  <div className="adv__body">
+                    <p className="adv__hint">
+                      Se non sai cosa scegliere, lascia tutto così: sono le regole classiche. Puoi cambiarle anche dopo.
+                    </p>
                   <div className="field-row home-quick-fields">
                     <Field id="create-maxplayers" label="Giocatori al massimo">
                       <select
@@ -266,7 +318,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                         ))}
                       </select>
                     </Field>
-                    <Field id="create-cash" label="Capitale iniziale">
+                    <Field id="create-cash" label="Soldi iniziali a testa">
                       <select
                         id="create-cash"
                         className="ui-select"
@@ -281,23 +333,6 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                       </select>
                     </Field>
                   </div>
-                </div>
-
-                <details className="adv">
-                  <summary className="adv__summary">
-                    <span className="adv__summary-main">
-                      <SlidersHorizontal size={16} aria-hidden="true" />
-                      <span>Opzioni avanzate</span>
-                    </span>
-                    <span className="adv__summary-side">
-                      <span className="adv__summary-meta">{advSummary}</span>
-                      <ChevronDown size={18} aria-hidden="true" className="adv__chevron" />
-                    </span>
-                  </summary>
-                  <div className="adv__body">
-                    <p className="adv__hint">
-                      Regole della casa, costruzione e parametri dell’asta. Potrai modificarle anche nella lobby.
-                    </p>
                     <RoomRulesFields
                       settings={settings}
                       onPatch={patchSettings}
@@ -326,6 +361,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
               <h2 id="home-join-title" className="card-title">
                 Entra con un codice
               </h2>
+              <p className="home-card__lead">Per giocare nella stanza creata da un amico.</p>
 
               <form className="form-stack home-form" onSubmit={handleJoin} noValidate>
                 <div className="home-form-group">
@@ -333,7 +369,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                     id="join-code"
                     label="Codice stanza"
                     error={joinCodeError}
-                    hint="6 caratteri — puoi anche incollare il link completo."
+                    hint="Le 6 lettere o cifre che ti ha dato il tuo amico. Va bene anche il link intero."
                   >
                     <input
                       ref={codeRef}
@@ -363,7 +399,7 @@ export function HomeScreen({ accountSlot }: HomeScreenProps) {
                     id="join-name"
                     label="Il tuo nome"
                     error={joinNameError}
-                    hint="Il nome che comparirà sulla tua tessera giocatore."
+                    hint="È il nome che vedranno i tuoi amici."
                   >
                     <input
                       ref={joinNameRef}

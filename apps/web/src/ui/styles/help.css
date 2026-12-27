@@ -1,0 +1,382 @@
+/* ==========================================================================
+   Aiuti per chi gioca la prima volta: guida, passi in home e lobby, suggerimenti in partita
+   ========================================================================== */
+
+/* ---------------------------------- Guida --------------------------------- */
+
+.howto {
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+}
+
+.howto__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 14px 10px 22px;
+  background: var(--c-surface);
+}
+
+.howto__head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.howto__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.howto__close:hover {
+  background: color-mix(in srgb, var(--c-ink) 6%, transparent);
+}
+
+.howto__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 6px 22px 18px;
+  list-style: none;
+}
+
+.howto__list li {
+  display: flex;
+  gap: 14px;
+}
+
+.howto__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.howto__list strong {
+  font-size: 0.98rem;
+}
+
+.howto__list p {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.howto__foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 22px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--c-surface);
+}
+
+/* ---------------------------------- Home ---------------------------------- */
+
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
+}
+
+.home-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--c-ink-2);
+  counter-increment: passo;
+}
+
+.home-steps li::before {
+  content: counter(passo);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.home-steps strong {
+  color: var(--c-ink);
+}
+
+.home-hero__side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-card__lead {
+  margin: -10px 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Su telefono si vede una scelta alla volta: senza, "Ho un codice" resterebbe sotto un modulo lungo */
+.home-choice {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .home-choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--c-ink) 8%, transparent);
+  }
+
+  .home-choice button {
+    min-height: 48px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--c-ink-2);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .home-choice button[aria-pressed='true'] {
+    background: var(--c-surface);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--c-shadow) 22%, transparent);
+    color: var(--c-ink);
+  }
+
+  .home-choice button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  .home-main[data-mode='join'] .home-steps,
+  .home-grid[data-mode='create'] .home-card--join,
+  .home-grid[data-mode='join'] .home-card--create {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .home-hero__side {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+/* ---------------------------------- Lobby --------------------------------- */
+
+.lobby-now {
+  display: flex;
+  align-items: center;
+  gap: 14px 20px;
+  margin-bottom: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--c-accent-line);
+  border-radius: 20px;
+  background: var(--c-accent-soft);
+}
+
+.lobby-now__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lobby-now h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+
+.lobby-now p {
+  margin: 3px 0 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  color: var(--c-ink-2);
+}
+
+.lobby-now .btn {
+  flex: none;
+}
+
+.lobby-guest-ticket {
+  margin-top: 16px;
+}
+
+.lobby-entry__help {
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+  .lobby-now {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+
+  .ui-lobby .lobby-ticket__seal {
+    display: none;
+  }
+}
+
+/* ----------------------------- In partita --------------------------------- */
+
+.ui-hud .hud-dock-wrap > .coach-tip {
+  display: flex;
+  gap: 10px;
+  width: min(440px, calc(100vw - 20px));
+  margin: 0 auto 8px;
+  padding: 12px 14px 8px;
+  border: 1px solid var(--c-accent-line);
+  border-radius: 16px;
+  background: var(--c-surface);
+  box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--c-shadow) 45%, transparent);
+  color: var(--c-ink);
+}
+
+.ui-hud .coach-tip__icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-accent-text);
+}
+
+.ui-hud .coach-tip__body {
+  min-width: 0;
+}
+
+.ui-hud .coach-tip p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+
+.ui-hud .coach-tip__actions {
+  display: flex;
+  gap: 18px;
+}
+
+.ui-hud .coach-tip__actions button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-hud .coach-tip__actions .coach-tip__ok {
+  color: var(--c-accent-text);
+}
+
+/* Monitor: a destra, fuori dal tabellone */
+@media (min-width: 1100px) {
+  .ui-hud .hud-dock-wrap > .coach-tip {
+    position: absolute;
+    bottom: 96px;
+    left: 50%;
+    width: 244px;
+    margin: 0 0 0 calc(50vw - 260px);
+  }
+}
+
+/* Etichette accanto alle icone quando c'è posto */
+@media (min-width: 1180px) {
+  .ui-hud.luxe-hud .hud-actions .hud-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+  }
+
+  .ui-hud.luxe-hud .hud-actions .hud-action__label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+}
+
+/* Il "?" sostituisce il monogramma, che è solo decorativo */
+@media (max-width: 699px) {
+  .ui-hud.luxe-hud .hud-room__mark {
+    display: none;
+  }
+
+  .ui-hud.luxe-hud .hud-room {
+    padding-left: 12px;
+  }
+
+  .ui-hud.luxe-hud .hud-room .hud-iconbtn {
+    width: 34px;
+  }
+
+  .ui-hud.luxe-hud .hud-room .hud-iconbtn + .hud-iconbtn {
+    margin-left: -5px;
+  }
+}
+
+/* Telefono in orizzontale: colonna stretta, il fumetto va a sinistra, dove non copre contratti e carte */
+@media (max-width: 1099px) and (max-height: 540px) and (min-aspect-ratio: 4/3) {
+  .ui-hud.luxe-hud .hud-room .hud-room__copy {
+    display: none;
+  }
+
+  .ui-hud .hud-dock-wrap > .coach-tip {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--col-r) - 100vw + var(--edge-l));
+    width: 236px;
+    margin: 0;
+  }
+
+  .ui-hud .coach-tip p {
+    font-size: 0.82rem;
+  }
+}
+
+/* Le note sotto il titolo spiegano la mossa: vanno lette per intero */
+.ui-hud .action-dock__sub {
+  overflow: visible;
+  white-space: normal;
+}

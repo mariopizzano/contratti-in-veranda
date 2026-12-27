@@ -129,6 +129,10 @@ export function ActionDock({
   const activeName = activePlayer?.name ?? 'Giocatore';
   const myTurn = game.activePlayerId === myId && Boolean(me) && !me?.bankrupt;
 
+  const alive = game.players.filter((p) => !p.bankrupt);
+  const nextPlayer = alive[(alive.findIndex((p) => p.id === game.activePlayerId) + 1) % alive.length] ?? null;
+  const thenMe = nextPlayer?.id === myId ? ' Poi tocca a te.' : '';
+
   let waitingOnId: string | null = null;
   if (readyModal === 'purchase') waitingOnId = game.pendingPurchase?.playerId ?? null;
   else if (readyModal === 'card') waitingOnId = game.pendingCard?.playerId ?? null;
@@ -216,8 +220,8 @@ export function ActionDock({
               {me?.bankrupt
                 ? 'Sei fuori dalla partita: puoi assistere o scambiare.'
                 : activePlayer?.inJail
-                  ? `${activeName} è in prigione.`
-                  : 'Attendi la mossa.'}
+                  ? `${activeName} è in prigione e prova a uscire.${thenMe}`
+                  : `Sta per lanciare i dadi.${thenMe}`}
             </p>
           </div>
           <span className="action-dock__turn-gem" aria-hidden="true">
@@ -356,7 +360,7 @@ export function ActionDock({
       <section className="action-dock action-dock--turn action-dock--roll" aria-label="Azioni del tuo turno">
         <div className="action-dock__lead">
           <p className="action-dock__eyebrow">
-            {isDoubleAgain ? 'Doppio · tira ancora' : `Turno ${game.turnNumber} · Tieni premuto per agitare`}
+            {isDoubleAgain ? 'Doppio · tira ancora' : `Turno ${game.turnNumber}`}
           </p>
           <div className="action-dock__title-row">
             <strong className="action-dock__title">{isDoubleAgain ? 'Hai fatto doppio!' : 'È il tuo turno'}</strong>
@@ -388,7 +392,7 @@ export function ActionDock({
               <RollSummary />
             </div>
             <p className="action-dock__sub">
-              {activePlayer?.inJail ? `${activeName} sta per chiudere il turno.` : 'Attendi la chiusura del turno.'}
+              {`Ha mosso e sta per finire il turno.${thenMe}`}
             </p>
           </div>
           <span className="action-dock__turn-gem" aria-hidden="true">
@@ -406,7 +410,11 @@ export function ActionDock({
             <strong className="action-dock__title">Mossa completata</strong>
             <RollSummary />
           </div>
-          <p className="action-dock__sub">Puoi ancora costruire, ipotecare o scambiare.</p>
+          <p className="action-dock__sub">
+            {nextPlayer && nextPlayer.id !== myId
+              ? `Premi “Fine turno” e tocca a ${nextPlayer.name}.`
+              : 'Premi “Fine turno” per continuare.'}
+          </p>
           {localError ? (
             <p className="phase-bar__error" role="alert">
               {localError}
