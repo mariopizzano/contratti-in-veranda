@@ -69,6 +69,7 @@ import type {
   CardPhase,
   CelebrateLightHandle,
   DeedHandle,
+  DeedBuyer,
   DeedState,
   DeckHandle,
   DiceHandle,
@@ -233,6 +234,7 @@ export class StageController implements StageApi {
   /**
    * Deed slot state applied every frame by <DeedCard/> (vedi `DeedState`).
    */
+  deedBuyer: DeedBuyer | null = null;
   readonly deedState: DeedState = { pop: 1, alpha: 1, rise: 0, side: 0, stamp: 0 };
   private cardTextures: THREE.Texture[] = [];
   private deedTextures = new Map<number, THREE.CanvasTexture>();
@@ -2355,14 +2357,19 @@ export class StageController implements StageApi {
 
   /**
    * Contratto appena comprato. Se è già aperto al centro scivola di lato da dov'è, altrimenti entra
-   * direttamente dal bordo: non riappare mai al centro. Di lato riceve il timbro "Acquistato!" ed esce.
+   * direttamente dal bordo: non riappare mai al centro. Di lato riceve il timbro "Acquistato! da te / da Luca" ed esce.
    */
   async showDeed(spaceIndex: number, playerId: PlayerId): Promise<void> {
-    void playerId;
     if (!this.active) return;
     const h = this.deedHandle;
     const cam = this.camera;
     if (!h || !cam) return;
+    const buyer = this.tokenState.get(playerId);
+    this.deedBuyer = {
+      mine: playerId === this.myId,
+      name: buyer?.name ?? '',
+      color: buyer?.color ?? '#46515c',
+    };
     const space = clampSpace(spaceIndex);
     const alreadyOpen = this.deedVisible && this.deedSpace === space;
     this.cancelEntry(this.deedAnimEntry);

@@ -265,7 +265,8 @@
     order: 2;
     flex: 0 1 auto;
     min-width: 0;
-    max-width: none;
+    /* Un nome lungo si accorcia invece di mandare a capo la barra */
+    max-width: calc(100% - 178px);
     height: 40px;
     margin: 0 0 0 auto;
     padding: 4px 14px 4px 5px;
