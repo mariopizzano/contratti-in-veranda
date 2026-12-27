@@ -1531,6 +1531,11 @@ function handlePayDebt(state: GameState, events: GameEvent[], theme: Theme, play
     }
   }
 
+  advanceDebtQueue(state, events);
+}
+
+/** Dopo un debito chiuso: apre il prossimo in coda oppure riprende il turno. */
+function advanceDebtQueue(state: GameState, events: GameEvent[]): void {
   // Un eventuale atterraggio dopo resume può aver creato un nuovo stato pendente.
   if (state.pendingPurchase || state.pendingCard || state.debt) {
     finalize(state);
@@ -1556,21 +1561,9 @@ function handlePayDebt(state: GameState, events: GameEvent[], theme: Theme, play
   finalize(state);
 }
 
-/**
- * Liquidazione ed eliminazione del giocatore fallito: vende gli edifici a metà prezzo,
- * trasferisce contanti e proprietà al creditore (o alla banca), emette Bankrupt e
- * GameEnded se resta un solo giocatore. Ritorna true se la partita è terminata.
- */
-function applyBankruptcyElimination(
-  state: GameState,
-  events: GameEvent[],
-  theme: Theme,
-  debtor: PlayerState,
-  creditorId: PlayerId | 'bank',
-): boolean {
+/** Vende alla banca, a metà prezzo, tutti gli edifici del giocatore. Ritorna il ricavato. */
+function liquidateBuildings(state: GameState, theme: Theme, debtor: PlayerState): number {
   const unlimited = state.options.unlimitedBuildings;
-
-  // 1) Vendi tutti gli edifici del debitore alla banca a metà prezzo e libera le proprietà.
   let proceeds = 0;
   for (const space of theme.spaces) {
     if (space.type !== 'street' || !space.deed || space.deed.kind !== 'street') continue;
@@ -1589,8 +1582,23 @@ function applyBankruptcyElimination(
     }
     prop.houses = 0;
   }
+  return proceeds;
+}
 
-  const totalCash = debtor.cash + proceeds;
+/**
+ * Liquidazione ed eliminazione del giocatore fallito: vende gli edifici a metà prezzo,
+ * trasferisce contanti e proprietà al creditore (o alla banca), emette Bankrupt e
+ * GameEnded se resta un solo giocatore. Ritorna true se la partita è terminata.
+ */
+function applyBankruptcyElimination(
+  state: GameState,
+  events: GameEvent[],
+  theme: Theme,
+  debtor: PlayerState,
+  creditorId: PlayerId | 'bank',
+  withdrawn = false,
+): boolean {
+  const totalCash = debtor.cash + liquidateBuildings(state, theme, debtor);
   debtor.cash = 0;
 
   // Le offerte di scambio che coinvolgono il fallito decadono.
@@ -1634,7 +1642,7 @@ function applyBankruptcyElimination(
   state.doublesCount = 0;
   state.rollAgain = false;
 
-  emit(state, events, { type: 'Bankrupt', playerId: debtor.id, creditorId });
+  emit(state, events, { type: 'Bankrupt', playerId: debtor.id, creditorId, ...(withdrawn ? { withdrawn } : {}) });
 
   const remaining = state.players.filter((p) => !p.bankrupt);
   if (remaining.length <= 1) {
@@ -1778,6 +1786,99 @@ export function applyCommand(
     draft.debtQueue = draft.debtQueue ?? [];
     const events: GameEvent[] = [];
     handleCommand(draft, playerId, command, theme, events);
+    passTurnIfActiveLeft(draft, events);
+    return { ok: true, state: draft, events };
+  } catch (error) {
+    if (error instanceof EngineError) {
+      return { ok: false, code: error.code, message: error.message };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, code: 'INVALID_COMMAND', message: `Comando non valido: ${message}` };
+  }
+}
+
+/** Il giocatore attivo può essersi ritirato durante l'asta: quando questa si chiude, il turno passa. */
+function passTurnIfActiveLeft(state: GameState, events: GameEvent[]): void {
+  if (state.phase !== 'awaiting_roll' && state.phase !== 'awaiting_end_turn') return;
+  const current = activePlayer(state);
+  if (!current.bankrupt) return;
+  const next = nextNonBankrupt(state, current.id);
+  emit(state, events, { type: 'TurnEnded', playerId: current.id, nextPlayerId: next.id });
+  beginTurn(state, events, next, state.turnNumber + 1);
+}
+
+/**
+ * Un giocatore lascia definitivamente la partita, in qualsiasi fase e anche fuori dal suo turno.
+ * Proprietà, contanti e carte tornano alla banca. Se ha un debito aperto con un altro giocatore,
+ * prima lo salda per quanto permettono i contanti e la vendita degli edifici.
+ */
+export function withdrawPlayer(state: GameState, playerId: PlayerId, theme: Theme): CommandResult {
+  try {
+    const draft = cloneJson(state);
+    draft.resume = draft.resume ?? null;
+    draft.debtQueue = draft.debtQueue ?? [];
+    if (draft.phase === 'game_over') throw new EngineError('WRONG_PHASE', 'La partita è terminata');
+    const player = requirePlayer(draft, playerId);
+    if (player.bankrupt) throw new EngineError('INVALID_COMMAND', 'Il giocatore è già fuori dalla partita');
+
+    const events: GameEvent[] = [];
+    const wasActive = draft.activePlayerId === player.id;
+    const { doublesCount, rollAgain } = draft;
+
+    // La carta che stava leggendo torna in fondo al mazzo.
+    if (draft.pendingCard?.playerId === player.id) {
+      const { deck, cardId } = draft.pendingCard;
+      if (!draft.decks[deck].includes(cardId)) draft.decks[deck].push(cardId);
+      draft.pendingCard = null;
+    }
+    if (draft.pendingPurchase?.playerId === player.id) draft.pendingPurchase = null;
+
+    const wasDebtor = draft.debt?.debtorId === player.id;
+    if (draft.debt && wasDebtor) {
+      const { creditorId, amount, reason } = draft.debt;
+      if (creditorId !== 'bank') {
+        player.cash += liquidateBuildings(draft, theme, player);
+        const paid = Math.min(player.cash, amount);
+        if (paid > 0) {
+          player.cash -= paid;
+          requirePlayer(draft, creditorId).cash += paid;
+          emitMoney(draft, events, player.id, creditorId, paid, moneyReasonFromDebt(reason));
+        }
+      }
+      draft.debt = null;
+      draft.resume = null;
+    } else if (draft.debt?.creditorId === player.id) {
+      draft.debt.creditorId = 'bank';
+    }
+    draft.debtQueue = draft.debtQueue.filter((d) => d.debtorId !== player.id && d.creditorId !== player.id);
+
+    if (applyBankruptcyElimination(draft, events, theme, player, 'bank', true)) {
+      return { ok: true, state: draft, events };
+    }
+    if (!wasActive) {
+      draft.doublesCount = doublesCount;
+      draft.rollAgain = rollAgain;
+    }
+
+    const auction = draft.auction;
+    if (auction) {
+      auction.activeBidders = auction.activeBidders.filter((id) => id !== player.id);
+      auction.passed = auction.passed.filter((id) => id !== player.id);
+      if (auction.highestBidder === player.id) {
+        // L'offerta decade: chi è ancora in asta riparte dalla base.
+        auction.highestBidder = null;
+        auction.highestBid = 0;
+        auction.minBid = draft.options.auctionStartBid;
+      }
+      if (isAuctionClosed(auction)) closeAuction(draft, events);
+      passTurnIfActiveLeft(draft, events);
+    } else if (wasActive) {
+      const next = nextNonBankrupt(draft, player.id);
+      emit(draft, events, { type: 'TurnEnded', playerId: player.id, nextPlayerId: next.id });
+      beginTurn(draft, events, next, draft.turnNumber + 1);
+    } else if (wasDebtor) {
+      advanceDebtQueue(draft, events);
+    }
     return { ok: true, state: draft, events };
   } catch (error) {
     if (error instanceof EngineError) {

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   COLOR_GROUP_IDS,
   DEFAULT_ROOM_SETTINGS,
+  OFFLINE_REMOVE_MS,
   PLAYER_COLORS,
   TOKEN_IDS,
   type ColorGroupId,
@@ -573,6 +574,7 @@ export class RoomManager {
       ready: p.ready,
       connected: p.connected,
       isGuest: p.isGuest,
+      ...(room.status === 'playing' && !p.connected ? { removableInMs: this.removableInMs(room, p.id) } : {}),
     }));
     return {
       code: room.code,
@@ -585,6 +587,11 @@ export class RoomManager {
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
     };
+  }
+
+  private removableInMs(room: RoomRecord, playerId: PlayerId): number {
+    const since = room.offlineSince?.[playerId] ?? this.now();
+    return Math.max(0, since + OFFLINE_REMOVE_MS - this.now());
   }
 
   stateFor(code: string, viewerId: PlayerId | null): RoomState | null {
@@ -1059,6 +1066,51 @@ export class RoomManager {
     }
     this.save(room);
     return ok({ room, state: result.state, events: result.events, finished, summary });
+  }
+
+  /**
+   * Un giocatore lascia definitivamente la partita: per scelta propria, oppure perché l'host
+   * continua senza di lui dopo `OFFLINE_REMOVE_MS` di disconnessione. Consentito anche in pausa.
+   */
+  withdrawPlayer(
+    code: string,
+    actorId: PlayerId,
+    targetId: PlayerId,
+  ): OpResult<{ room: RoomRecord; events: GameEvent[]; finished: boolean; summary: MatchSummary | null }> {
+    const room = this.get(code);
+    if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
+    if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+    if (room.status !== 'playing' || !room.game) return fail('NOT_PLAYING', 'La partita non è in corso.');
+    const target = room.players.find((p) => p.id === targetId);
+    if (!target) return fail('PLAYER_NOT_FOUND', 'Giocatore non trovato nella stanza.');
+    if (targetId !== actorId) {
+      if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può continuare senza un giocatore.');
+      if (target.connected) return fail('PLAYER_CONNECTED', `${target.name} è di nuovo in partita.`);
+      const wait = this.removableInMs(room, targetId);
+      if (wait > 0) {
+        return fail('TOO_EARLY', `Aspetta ancora ${Math.ceil(wait / 1000)} s prima di continuare senza ${target.name}.`);
+      }
+    }
+    const theme = getTheme(room.game.themeId);
+    if (!theme) return fail('INVALID_SETTINGS', 'Tema non disponibile.');
+    if (!this.engine.withdrawPlayer) return fail('ENGINE_ERROR', 'Il motore di gioco non supporta il ritiro.');
+
+    let result: ReturnType<GameEngineApi['applyCommand']>;
+    try {
+      result = this.engine.withdrawPlayer(room.game, targetId, theme);
+    } catch (err) {
+      this.logger.error({ code: room.code, err: describeError(err) }, 'withdrawPlayer del motore fallito');
+      return fail('ENGINE_ERROR', 'Errore del motore di gioco.');
+    }
+    if (!result.ok) return fail(result.code, result.message);
+
+    room.game = result.state;
+    room.eventLog = [...room.eventLog, ...result.events].slice(-MAX_EVENT_LOG);
+    const finished = result.state.phase === 'game_over';
+    const summary = finished ? this.finalizeMatch(room) : null;
+    if (!finished) this.touch(room);
+    this.save(room);
+    return ok({ room, events: result.events, finished, summary });
   }
 
   /**

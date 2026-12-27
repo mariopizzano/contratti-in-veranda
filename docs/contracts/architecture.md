@@ -321,6 +321,10 @@ L'app Fastify serve:
   - `room:updateSettings`: solo host in lobby; applica patch validata; broadcast.
   - `room:chooseToken`: solo in lobby, token fra i 8 e non usato da altri.
   - `room:setReady`: aggiorna ready (solo lobby).
+  - `game:withdraw { playerId }`: con il proprio id è un ritiro; con l'id di un altro è riservato all'host e
+    vale solo se quel giocatore è offline da almeno `OFFLINE_REMOVE_MS` (60 s). Ammesso in ogni fase e in
+    pausa. I beni tornano alla banca; un debito aperto verso un giocatore viene prima saldato per quanto
+    possibile. Emette `Bankrupt` con `withdrawn: true`; il posto in stanza resta.
   - `room:kickPlayer`: host in lobby; rimuove il giocatore (non host) e notifica con `room:kicked`.
   - `room:startGame`: host in lobby con 2..maxPlayers giocatori; assegna token mancanti, crea partita con
     `createGame` (seed `crypto.randomUUID()`), status `playing`, fase iniziale. Invia a tutti

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { AUCTION_BID_COOLDOWN_MS, type Ack, type DebtState, type GameView, type Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
+import { SkipOffline } from './SkipOffline';
 import { baseRent, deckLabel, formatMoney, playerNetWorth, spaceName } from './theme';
 
 export interface PhaseBarProps {
@@ -223,6 +224,7 @@ function useBidCooldown(): { waitSeconds: number; start: () => void } {
  */
 export function AuctionBar({ game, theme, myId, currency }: PhaseBarProps) {
   const auction = game.auction;
+  const roomPlayers = useGameStore((s) => s.room?.players);
   const sendCommand = useGameStore((s) => s.sendCommand);
   const clearError = useGameStore((s) => s.clearError);
   const { sending, run } = useSending();
@@ -256,6 +258,9 @@ export function AuctionBar({ game, theme, myId, currency }: PhaseBarProps) {
   const highestPlayer = auction.highestBidder
     ? game.players.find((p) => p.id === auction.highestBidder) ?? null
     : null;
+
+  // Un offerente offline può tenere ferma l'asta: l'host può continuare senza di lui.
+  const offlineBidderId = auction.activeBidders.find((id) => roomPlayers?.some((p) => p.id === id && !p.connected));
 
   const trimmed = bidInput.trim();
   const parsedBid = /^\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : Number.NaN;
@@ -322,6 +327,7 @@ export function AuctionBar({ game, theme, myId, currency }: PhaseBarProps) {
             <strong>{formatMoney(auction.minBid, currency)}</strong>
           </span>
         </div>
+        {offlineBidderId ? <SkipOffline key={offlineBidderId} playerId={offlineBidderId} /> : null}
       </div>
 
       {canBid ? (

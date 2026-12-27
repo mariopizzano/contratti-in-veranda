@@ -5,6 +5,7 @@ import {
   forceBankruptcy,
   grantMonopoly,
   netWorth,
+  withdrawPlayer,
   viewFor,
   type CommandResult,
   type CreateGameInput,
@@ -33,6 +34,8 @@ export interface GameEngineApi {
     creditorId: PlayerId | 'bank',
     theme: Theme,
   ): CommandResult;
+  /** Ritiro definitivo di un giocatore, in qualsiasi fase: i beni tornano alla banca. */
+  withdrawPlayer?(state: GameState, playerId: PlayerId, theme: Theme): CommandResult;
   /** Strumento amministrativo opzionale (console/host): assegna un gruppo colore completo. */
   grantMonopoly?(
     state: GameState,
@@ -50,6 +53,7 @@ export const defaultEngine: GameEngineApi = {
   applyCommand,
   forceBankruptcy,
   grantMonopoly,
+  withdrawPlayer,
   viewFor,
   filterEventsForViewer,
   netWorth,

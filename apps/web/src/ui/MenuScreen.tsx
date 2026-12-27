@@ -8,6 +8,7 @@ import {
   Eye,
   Film,
   Gauge,
+  Flag,
   History,
   Info,
   LogOut,
@@ -176,7 +177,11 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const setPaused = useGameStore((s) => s.setPaused);
   const leaveRoom = useGameStore((s) => s.leaveRoom);
 
+  const withdraw = useGameStore((s) => s.withdraw);
+
   const [confirmExit, setConfirmExit] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
+  const [resigning, setResigning] = useState(false);
   const fullscreen = useFullscreen();
 
   const settings: RoomSettings | null =
@@ -185,6 +190,10 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const inGame = room?.status === 'playing' || Boolean(game);
   const isPaused = pausedStore || Boolean(room?.paused);
   const canPause = isHost && (room?.status === 'playing' || Boolean(game));
+  const canResign =
+    room?.status === 'playing' &&
+    game?.phase !== 'game_over' &&
+    Boolean(game?.players.some((p) => p.id === myId && !p.bankrupt));
   const recentLog = log.slice(-6).reverse();
   const ruleItems: RuleSummaryItem[] = settings ? ruleSummaryItems(settings) : [];
   const activeCamera = CAMERA_MODES.find((m) => m.value === cameraMode) ?? CAMERA_MODES[0]!;
@@ -198,6 +207,14 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
     leaveRoom();
     navigate('/');
   }, [leaveRoom, navigate]);
+
+  const handleResign = async () => {
+    setResigning(true);
+    const res = await withdraw(myId);
+    setResigning(false);
+    setConfirmResign(false);
+    if (res.ok) onClose();
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -609,6 +626,47 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
                 </div>
               )}
             </div>
+
+            {canResign ? (
+              <div className="menu-exit">
+                <p className="menu-exit__text">
+                  Se ti ritiri sei fuori da questa partita: gli altri continuano e tu puoi restare a guardare.
+                </p>
+                {!confirmResign ? (
+                  <button
+                    type="button"
+                    className="btn btn-danger-ghost menu-exit__btn"
+                    onClick={() => setConfirmResign(true)}
+                  >
+                    <Flag size={16} aria-hidden="true" /> Ritirati
+                  </button>
+                ) : (
+                  <div className="menu-exit-confirm" role="group" aria-label="Conferma ritiro">
+                    <p className="menu-exit-confirm__text">
+                      Le tue proprietà e il tuo denaro tornano alla banca. Non si può annullare.
+                    </p>
+                    <div className="menu-exit-confirm__actions">
+                      <button
+                        type="button"
+                        className="btn btn-accent"
+                        disabled={resigning}
+                        onClick={() => void handleResign()}
+                      >
+                        <Flag size={16} aria-hidden="true" /> Sì, mi ritiro
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={resigning}
+                        onClick={() => setConfirmResign(false)}
+                      >
+                        Annulla
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
 
             <div className="menu-log-block">
               <div className="menu-log-block__head">

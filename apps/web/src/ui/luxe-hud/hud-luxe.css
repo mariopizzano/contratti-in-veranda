@@ -3164,3 +3164,41 @@
     font-size: 0.86rem;
   }
 }
+
+/* «Continua senza [nome]»: barra di attesa, asta e scheda giocatore. */
+.ui-hud .skip-offline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-hud .skip-offline__text {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.ui-hud .action-dock--offline {
+  flex-wrap: wrap;
+}
+
+.ui-hud .action-dock--offline .action-dock__status-copy {
+  flex: 1 1 200px;
+}
+
+.ui-hud .auction-bar__info .skip-offline,
+.ui-hud .sheet-actions .skip-offline {
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .ui-hud .skip-offline__text {
+    flex-basis: 100%;
+  }
+
+  .ui-hud .skip-offline .btn {
+    flex: 1 1 0;
+  }
+}

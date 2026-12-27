@@ -12,6 +12,7 @@ import type {
   RoomChooseTokenInput,
   RoomCreateInput,
   RoomJoinInput,
+  GameWithdrawInput,
   RoomKickInput,
   RoomPauseInput,
   RoomSetReadyInput,
@@ -620,6 +621,23 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         if (parsed.data.paused) timers.cancel(code);
         else syncTimer(code);
         broadcastRoom(code);
+        return okAck(undefined);
+      });
+    });
+
+    /* ----------------------------- game:withdraw -------------------------- */
+    socket.on('game:withdraw', (input: GameWithdrawInput, ack) => {
+      runHandler<undefined>('game:withdraw', ack, () => {
+        if (exceedsPayloadLimit(input)) return errAck('PAYLOAD_TOO_LARGE', TOO_LARGE_MESSAGE);
+        const parsed = roomKickSchema.safeParse(input);
+        if (!parsed.success) return errAck('INVALID_INPUT', formatZodError(parsed.error));
+        const code = socket.data.roomCode;
+        if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
+        const res = rooms.withdrawPlayer(code, socket.data.session.uid, parsed.data.playerId);
+        if (!res.ok) return errAck(res.code, res.message);
+        emitGameUpdate(code, res.value.events, false);
+        broadcastRoom(code);
+        syncTimer(code);
         return okAck(undefined);
       });
     });

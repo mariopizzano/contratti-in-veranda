@@ -239,6 +239,9 @@ export interface RoomOptions {
 /** Pausa minima (ms) tra due offerte accettate dello stesso giocatore in un'asta. */
 export const AUCTION_BID_COOLDOWN_MS = 2000;
 
+/** Attesa minima (ms) prima che l'host possa continuare senza un giocatore offline. */
+export const OFFLINE_REMOVE_MS = 60_000;
+
 export interface RoomSettings extends RoomOptions {
   maxPlayers: number;
 }
@@ -745,6 +748,8 @@ export interface BankruptEvent extends EventBase {
   type: 'Bankrupt';
   playerId: PlayerId;
   creditorId: PlayerId | 'bank';
+  /** true = ha lasciato la partita (ritiro o esclusione perché offline), non è fallito per debiti */
+  withdrawn?: boolean;
 }
 
 export interface TurnEndedEvent extends EventBase {
@@ -811,6 +816,8 @@ export interface RoomPlayer {
   ready: boolean;
   connected: boolean;
   isGuest: boolean;
+  /** Solo per chi è offline in partita: ms prima che l'host possa continuare senza di lui (0 = già ora). */
+  removableInMs?: number;
 }
 
 /** Vista pubblica della stanza (game già filtrato per il destinatario). */
@@ -918,6 +925,11 @@ export interface RoomKickInput {
   playerId: PlayerId;
 }
 
+/** Il proprio id = ritiro; quello di un altro = l'host continua senza un giocatore offline. */
+export interface GameWithdrawInput {
+  playerId: PlayerId;
+}
+
 export interface RoomPauseInput {
   paused: boolean;
 }
@@ -937,6 +949,7 @@ export interface ClientToServerEvents {
   'room:startGame': (ack: (res: Ack) => void) => void;
   'room:returnToLobby': (ack: (res: Ack) => void) => void;
   'room:pause': (input: RoomPauseInput, ack: (res: Ack) => void) => void;
+  'game:withdraw': (input: GameWithdrawInput, ack: (res: Ack) => void) => void;
   'game:command': (input: GameCommandInput, ack: (res: Ack) => void) => void;
   'session:updateName': (input: { name: string }, ack: (res: Ack<{ name: string }>) => void) => void;
 }

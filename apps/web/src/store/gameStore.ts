@@ -200,6 +200,8 @@ export interface GameStoreState {
   startGame(): void;
   returnToLobby(): void;
   setPaused(paused: boolean): void;
+  /** Ritiro proprio, oppure (host) esclusione di un giocatore offline. */
+  withdraw(playerId: string): Promise<Ack>;
   sendCommand(command: GameCommand): Promise<Ack>;
   setAnimSpeed(speed: AnimationSpeed): void;
   setQuality(quality: 'auto' | QualityLevel): void;
@@ -635,6 +637,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     getSocket().emit('room:pause', { paused }, (res) =>
       applyError(res, 'Impossibile mettere in pausa.'),
     );
+  },
+
+  async withdraw(playerId) {
+    await ensureConnected();
+    return await new Promise<Ack>((resolve) => {
+      getSocket().emit('game:withdraw', { playerId }, (res) => {
+        applyError(res, 'Impossibile completare il ritiro.');
+        resolve(res);
+      });
+    });
   },
 
   async sendCommand(command) {

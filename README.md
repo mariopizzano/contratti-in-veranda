@@ -39,6 +39,8 @@ Fan edition 3D di Monopoly da giocare in veranda con gli amici: interamente nel 
 - **Valuta €** in entrambi i temi, etichette ipoteca chiare (`Ipoteca`, `Riscatta ipoteca`), messaggi del
   gruppo con avanzamento (`Gruppo 1/3 — mancano …`) e opzione stanza **Costruzione senza monopolio**
   (disattivata di default).
+- **Ritiro e assenti**: dal Menu ci si può ritirare in qualsiasi momento; se un giocatore è offline da
+  60 secondi, l’host può continuare senza di lui. In entrambi i casi le proprietà tornano alla banca.
 - **Disconnessioni**: timer sospesi per il giocatore attivo offline, auto-pass dopo 30 s degli offerenti
   offline non miglior offerente nelle aste, host delegato temporaneo, stanza congelata se tutti offline,
   nessuna azione automatica su scambi/debiti; rientro automatico dopo reload.

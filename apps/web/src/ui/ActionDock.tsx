@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { RollSummary } from './DiceFace';
 import { RollButton } from './RollButton';
 import { AuctionBar, CardBar, DebtBar, GameOverBar, PurchaseBar } from './PhaseBars';
+import { SkipOffline } from './SkipOffline';
 import { formatMoney } from './theme';
 
 export interface ActionDockProps {
@@ -163,6 +164,7 @@ export function ActionDock({
           <strong>In attesa di {waitingOn.name}…</strong>
           <span>Il giocatore è offline: la partita riprende appena rientra.</span>
         </div>
+        <SkipOffline key={waitingOn.id} playerId={waitingOn.id} />
       </section>
     );
   }

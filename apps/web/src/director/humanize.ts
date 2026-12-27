@@ -448,6 +448,7 @@ export function humanizeEvent(event: GameEvent, theme: Theme, view: GameView | n
 
     case 'Bankrupt': {
       const name = playerName(view, event.playerId);
+      if (event.withdrawn) return `${name} ha lasciato la partita: le sue proprietà tornano alla banca.`;
       if (isPlayerParty(event.creditorId)) {
         return `${name} è in bancarotta: le sue proprietà passano a ${playerName(view, event.creditorId)}.`;
       }
