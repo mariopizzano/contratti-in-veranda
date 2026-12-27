@@ -74,7 +74,7 @@ export function GameHud() {
   const setActiveView = useGameStore((s) => s.setActiveView);
   const liveAnnouncement = useGameStore((s) => s.liveAnnouncement);
   const readyModal = useGameStore((s) => s.presentation.readyModal);
-  const leaveRoom = useGameStore((s) => s.leaveRoom);
+  const exitRoom = useGameStore((s) => s.exitRoom);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
   const setPaused = useGameStore((s) => s.setPaused);
 
@@ -200,10 +200,7 @@ export function GameHud() {
   const openMenu = () => setActiveView('menu');
   const toggleTrade = () => setActiveView(tradeOpen ? 'game' : 'trade');
   const cycleCamera = () => setCameraMode(CAMERA_NEXT[cameraMode] ?? 'overview');
-  const handleExit = () => {
-    leaveRoom();
-    navigate('/');
-  };
+  const handleExit = () => exitRoom(() => navigate('/'));
 
   return (
     <div className={`ui-hud luxe-hud${reducedMotion ? ' is-reduced' : ''}${tradeOpen ? ' is-trade' : ''}${count > 4 ? ' is-crowded' : ''}`}

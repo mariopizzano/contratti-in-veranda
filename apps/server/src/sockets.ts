@@ -72,6 +72,8 @@ export interface AttachedSockets {
   syncAllTimers(): void;
   /** Reinvia room:update e snapshot game:update (reset:true) a tutti i socket della stanza. */
   refreshRoom(code: string): void;
+  /** Chiude la stanza e avvisa chi è collegato. */
+  closeRoom(code: string, reason: string): void;
   cancelRoomTimer(code: string): void;
   syncRoomTimer(code: string): void;
   /** Chiude timer e connessioni (non chiude il server HTTP). */
@@ -265,7 +267,11 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
 
   function detachOtherSockets(code: string, playerId: PlayerId, keepSocketId: string): void {
     for (const other of socketsInRoom(code)) {
-      if (other.id !== keepSocketId && other.data.session.uid === playerId) detachSocket(other);
+      if (other.id === keepSocketId || other.data.session.uid !== playerId) continue;
+      if (rooms.get(code)?.portal) {
+        other.emit('room:closed', { reason: 'Stai giocando da un’altra scheda o dispositivo.', code: 'MOVED' });
+      }
+      detachSocket(other);
     }
   }
 
@@ -536,7 +542,10 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         const effectiveName = name ?? (isAlreadyMember ? undefined : sessions.displayName(socket.data.session));
 
         const res = rooms.joinRoom(uid, { code, name: effectiveName, tokenId });
-        if (!res.ok) return errAck(res.code, res.message);
+        if (!res.ok) {
+          const portal = res.code === 'PORTAL_ROOM' ? rooms.get(code)?.portal : undefined;
+          return { ...errAck(res.code, res.message), ...(portal ? { redirect: portal.returnPath } : {}) };
+        }
 
         const { reconnected } = res.value;
         socket.join(code);
@@ -830,6 +839,16 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     },
     refreshRoom(code: string): void {
       refreshRoom(code);
+    },
+    closeRoom(code: string, reason: string): void {
+      const members = socketsInRoom(code);
+      forgetBots(code);
+      rooms.closeRoom(code);
+      syncTimer(code);
+      for (const socket of members) {
+        socket.emit('room:closed', { reason });
+        detachSocket(socket);
+      }
     },
     cancelRoomTimer(code: string): void {
       timers.cancel(code);

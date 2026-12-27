@@ -40,6 +40,11 @@ function resolveQuality(quality: 'auto' | QualityLevel): QualityLevel {
   return 'high';
 }
 
+/** Chi arriva dalla lobby del portale ha già il posto: entra senza passare dal modulo del nome. */
+function hasSeat(code: string): boolean {
+  return getRememberedRoom() === code || new URLSearchParams(window.location.search).has('portale');
+}
+
 function RoomRoute() {
   const { code = '' } = useParams();
   const room = useGameStore((s) => s.room);
@@ -49,7 +54,7 @@ function RoomRoute() {
   const clearError = useGameStore((s) => s.clearError);
   const upper = code.trim().toUpperCase();
   const [resuming, setResuming] = useState(
-    () => !room && !!upper && getRememberedRoom() === upper,
+    () => !room && !!upper && hasSeat(upper),
   );
   const triedRef = useRef<string | null>(null);
 
@@ -62,12 +67,12 @@ function RoomRoute() {
   // stanza, rientra usando la sessione (cookie) senza richiedere di nuovo il nome.
   useEffect(() => {
     triedRef.current = null;
-    setResuming(!useGameStore.getState().room && !!upper && getRememberedRoom() === upper);
+    setResuming(!useGameStore.getState().room && !!upper && hasSeat(upper));
   }, [upper]);
 
   useEffect(() => {
     if (!upper || room) return;
-    if (getRememberedRoom() !== upper) {
+    if (!hasSeat(upper)) {
       setResuming(false);
       return;
     }

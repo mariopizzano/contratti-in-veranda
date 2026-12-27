@@ -176,6 +176,10 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!service.enabled) return sendAccountsDisabled(reply);
     try {
       const body = asRecord(request.body);
+      if (service.portal) {
+        const next = new URL(`${service.publicUrl}/account`).pathname;
+        return await service.portal.forward(request, reply, 'auth/link', { email: body?.email, next });
+      }
       const result = await service.requestMagicLink(body?.email, request.ip);
       if (!result.ok) {
         switch (result.code) {
@@ -227,7 +231,8 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
     const query = asRecord(request.query) ?? {};
     const token = typeof query.token === 'string' ? query.token.trim() : '';
-    if (!token) return fail('invalid_token', 'Link di accesso mancante o non valido.');
+    // Con gli account nel portale valgono solo i link spediti da lì.
+    if (!token || service.portal) return fail('invalid_token', 'Link di accesso mancante o non valido.');
 
     try {
       const result = await service.verifyMagicLink(
@@ -308,6 +313,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
   app.post(API.authLogout, async (request, reply) => {
     if (!service.enabled) return sendAccountsDisabled(reply);
     try {
+      if (service.portal) return await service.portal.forward(request, reply, 'auth/logout', {});
       const token = readAccountCookie(request);
       if (token) await service.logout(token);
       clearAccountCookie(reply, deps.sessions);

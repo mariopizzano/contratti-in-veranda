@@ -847,6 +847,8 @@ export interface RoomState {
   paused: boolean;
   createdAt: number;
   updatedAt: number;
+  /** Presente se il gruppo si è formato nella lobby del portale: lì si torna a fine partita. */
+  portal?: { returnPath: string };
 }
 
 /** Reazioni rapide; 'hop' e 'bump' muovono anche le pedine. */
@@ -925,6 +927,8 @@ export interface AckErr {
   ok: false;
   code: string;
   message: string;
+  /** Percorso del sito da aprire al posto della stanza (partite della lobby del portale). */
+  redirect?: string;
 }
 
 export type Ack<T = undefined> = AckOk<T> | AckErr;
@@ -995,7 +999,7 @@ export interface ServerToClientEvents {
   'room:update': (room: RoomState) => void;
   'game:update': (payload: GameUpdatePayload) => void;
   'room:reaction': (payload: RoomReaction) => void;
-  'room:closed': (payload: { reason: string }) => void;
+  'room:closed': (payload: { reason: string; code?: 'MOVED' }) => void;
   'room:kicked': (payload: { reason: string }) => void;
   'room:error': (payload: { code: string; message: string }) => void;
 }

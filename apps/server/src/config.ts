@@ -9,6 +9,10 @@ export const DEFAULT_PUBLIC_URL_PROD = 'https://game.example.com';
 export const DEFAULT_DATA_DIR = 'apps/server/data';
 export const DEFAULT_WEB_DIST = 'apps/web/dist';
 
+/** Sotto questa lunghezza l'integrazione con il portale resta spenta. */
+export const MIN_PORTAL_SECRET_LENGTH = 32;
+export const DEFAULT_PORTAL_ORIGIN = 'http://127.0.0.1:3005';
+
 export interface ServerConfig {
   nodeEnv: string;
   isProduction: boolean;
@@ -19,6 +23,10 @@ export interface ServerConfig {
   /** Directory della build web (null = file statici disabilitati). */
   webDist: string | null;
   sessionSecret: string;
+  /** Segreto condiviso con la lobby del portale (null = integrazione spenta). */
+  portalSecret: string | null;
+  /** Indirizzo interno del portale, che tiene gli account. */
+  portalOrigin: string;
   publicUrl: string;
   authDevMode: boolean;
   trustProxy: boolean;
@@ -74,6 +82,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     dataDir: resolvePath(env.DATA_DIR, DEFAULT_DATA_DIR),
     webDist: hasWebDistEnv || fs.existsSync(webDistResolved) ? webDistResolved : null,
     sessionSecret: env.SESSION_SECRET?.trim() || DEFAULT_SESSION_SECRET,
+    portalSecret: env.PORTAL_SECRET?.trim() || null,
+    portalOrigin: env.PORTAL_ORIGIN?.trim().replace(/\/+$/, '') || DEFAULT_PORTAL_ORIGIN,
     publicUrl:
       env.PUBLIC_URL?.trim() || (isProduction ? DEFAULT_PUBLIC_URL_PROD : DEFAULT_PUBLIC_URL_DEV),
     authDevMode: parseBool(env.AUTH_DEV_MODE, !isProduction),
@@ -86,6 +96,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     scheduler: realScheduler,
     engine: defaultEngine,
   };
+}
+
+/** Segreto del portale se utilizzabile, altrimenti null (integrazione spenta). */
+export function activePortalSecret(config: Pick<ServerConfig, 'portalSecret'>): string | null {
+  const secret = config.portalSecret;
+  return secret && secret.length >= MIN_PORTAL_SECRET_LENGTH ? secret : null;
 }
 
 /** Unisce i default (env) con gli override espliciti (usato da buildServer e dai test). */

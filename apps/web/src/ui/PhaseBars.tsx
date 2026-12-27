@@ -790,6 +790,7 @@ export function GameOverBar({
   const winner = winnerId ? game.players.find((p) => p.id === winnerId) ?? null : null;
   const iWon = winnerId !== null && winnerId === myId;
   const net = winner ? playerNetWorth(game, theme, winner) : 0;
+  const fromPortal = useGameStore((s) => Boolean(s.room?.portal));
 
   return (
     <section
@@ -814,11 +815,13 @@ export function GameOverBar({
       </div>
 
       <div className="action-dock__actions">
-        <button type="button" className="btn btn-secondary" onClick={onExit}>
-          <LogOut size={15} aria-hidden="true" /> Esci
-        </button>
+        {fromPortal ? null : (
+          <button type="button" className="btn btn-secondary" onClick={onExit}>
+            <LogOut size={15} aria-hidden="true" /> Esci
+          </button>
+        )}
         <button type="button" className="btn btn-primary" onClick={onReturnToLobby}>
-          <RotateCcw size={15} aria-hidden="true" /> Nuova partita
+          <RotateCcw size={15} aria-hidden="true" /> {fromPortal ? 'Torna alla lobby' : 'Nuova partita'}
         </button>
       </div>
     </section>

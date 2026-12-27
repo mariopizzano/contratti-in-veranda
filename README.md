@@ -97,6 +97,7 @@ per gli account opzionali (magic link / Google OAuth) servono PostgreSQL, SMTP e
 
 - `docs/contracts/architecture.md` — contratti base, regole del motore, protocollo, confini tra moduli
 - `docs/contracts/phase2.md` — contratti della Fase 2 (Solo carte, camera, scambio 3D, disconnessioni, €)
+- `docs/contracts/portal-lobby.md` — partite create dalla lobby unica del portale (`PORTAL_SECRET`)
 - `docs/rules/c1009.md` — regolamento Classico C1009 trascritto + adattamenti digitali
 - `docs/rules/cc-edition.md` — mappatura e contenuti CC Edition
 - `docs/qa-report.md` — esiti delle verifiche

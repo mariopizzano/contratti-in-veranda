@@ -3,10 +3,12 @@ import type { AccountStats, MatchPlayerSummary, MatchSummary } from '@monopoly/p
 import {
   computeWinRate,
   sanitizeMatchSummary,
+  toMillis,
 } from '../db/pure.js';
 import {
   AccountsUnavailableError,
   type AccountRow,
+  type AccountsExport,
   type AccountsRepository,
   type GoogleAccountInput,
   type GoogleProfileUpdate,
@@ -186,6 +188,24 @@ export class InMemoryAccountsRepository implements AccountsRepository {
   async linkGuest(uid: string, accountId: string): Promise<void> {
     this.guard();
     this.guests.set(uid, accountId);
+  }
+
+  async exportAccounts(nowMs: number): Promise<AccountsExport> {
+    this.guard();
+    return {
+      accounts: [...this.accounts.values()].map((a) => ({
+        id: a.id,
+        email: a.email,
+        displayName: a.display_name,
+        avatarUrl: a.avatar_url,
+        googleSub: a.google_sub,
+        provider: a.provider,
+        createdAt: toMillis(a.created_at),
+      })),
+      sessions: [...this.sessions]
+        .filter(([, s]) => s.expiresAt > nowMs)
+        .map(([tokenHash, s]) => ({ tokenHash, accountId: s.accountId, expiresAt: s.expiresAt })),
+    };
   }
 
   async recordMatch(summary: MatchSummary): Promise<boolean> {

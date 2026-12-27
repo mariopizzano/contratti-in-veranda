@@ -9,7 +9,13 @@ import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import path from 'node:path';
 import { API, type AccountInfo, type ColorGroupId, type PlayerId, type SessionInfo } from '@monopoly/protocol';
-import { resolveConfig, type ServerConfig, type ServerConfigOverrides } from './config.js';
+import {
+  activePortalSecret,
+  MIN_PORTAL_SECRET_LENGTH,
+  resolveConfig,
+  type ServerConfig,
+  type ServerConfigOverrides,
+} from './config.js';
 import { recordMatchSummary, resolveAccountInfo } from './hooks.js';
 import {
   isValidRoomCode,
@@ -17,11 +23,12 @@ import {
   normalizeRoomCode,
   validateDisplayName,
 } from './names.js';
+import { registerPortalRoutes } from './portal.js';
 import { RoomManager } from './rooms.js';
 import { SESSION_COOKIE, SessionService, toSessionInfo } from './session.js';
 import { attachSockets, type AttachedSockets, type GameIOServer } from './sockets.js';
 import type { TimerService } from './timers.js';
-import { asRecord, describeError, MAX_PAYLOAD_BYTES } from './util.js';
+import { asRecord, describeError, isLoopback, MAX_PAYLOAD_BYTES } from './util.js';
 
 export const SERVER_NAME = 'monopoly-3d';
 export const SERVER_VERSION = '0.1.0';
@@ -119,7 +126,7 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
   const buildSessionInfo = async (request: FastifyRequest, session: { uid: string; name: string }): Promise<SessionInfo> => {
     let account: AccountInfo | null = null;
     try {
-      account = await resolveAccountInfo(request);
+      account = await resolveAccountInfo(request, session.uid);
     } catch (err) {
       request.log.warn({ err: describeError(err) }, 'Risoluzione account per /api/me fallita');
       account = null;
@@ -201,6 +208,13 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
   });
   sockets.syncAllTimers();
 
+  const portalSecret = activePortalSecret(config);
+  if (portalSecret) {
+    registerPortalRoutes(app, { secret: portalSecret, rooms, sessions, sockets, now: config.now });
+  } else if (config.portalSecret) {
+    app.log.error(`PORTAL_SECRET troppo corta (minimo ${MIN_PORTAL_SECRET_LENGTH} caratteri): lobby del portale spenta`);
+  }
+
   /* ----------------------- strumenti host (DEBUG_DICE) -------------------- */
   // Comandi amministrativi locali/disponibili con DEBUG_DICE=true: accettati dall'host
   // autenticato (cookie di sessione) oppure da loopback (console del server, curl su 127.0.0.1:3000).
@@ -211,8 +225,7 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
     ): { ok: true; actorId: string | null } | { ok: false; status: number; code: string; message: string } => {
       const session = sessions.readRequest(request);
       // Controllo sul socket TCP reale, non su X-Forwarded-For (non spoofabile dall'esterno).
-      const remote = request.socket.remoteAddress ?? '';
-      const fromLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+      const fromLoopback = isLoopback(request);
       if (!session && !fromLoopback) {
         return {
           ok: false,
