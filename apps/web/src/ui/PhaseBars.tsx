@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { AUCTION_BID_COOLDOWN_MS, type Ack, type DebtState, type GameView, type Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
-import { deckLabel, formatMoney, playerNetWorth, spaceName } from './theme';
+import { baseRent, deckLabel, formatMoney, playerNetWorth, spaceName } from './theme';
 
 export interface PhaseBarProps {
   game: GameView;
@@ -105,6 +105,9 @@ export function PurchaseBar({ game, theme, myId, currency }: PhaseBarProps) {
   const cash = buyer?.cash ?? 0;
   const canAfford = cash >= pending.price;
   const missing = Math.max(0, pending.price - cash);
+  const deed = theme.spaces?.[pending.spaceIndex]?.deed;
+  // Per le società il valore base è un moltiplicatore dei dadi, non una cifra.
+  const rent = deed?.kind === 'utility' ? null : baseRent(deed);
   const declineLabel = game.options.auction ? "Rifiuta e metti all'asta" : 'Rifiuta';
 
   const buy = async () => {
@@ -131,7 +134,7 @@ export function PurchaseBar({ game, theme, myId, currency }: PhaseBarProps) {
     <section className="action-dock phase-bar phase-bar--purchase" aria-label={`Acquisto: ${name}`}>
       <div className="action-dock__lead">
         <p className="action-dock__eyebrow">
-          <Landmark size={11} aria-hidden="true" /> Proprietà disponibile
+          <Landmark size={11} aria-hidden="true" /> Casella libera: vuoi comprarla?
         </p>
         <div className="action-dock__title-row">
           <strong className="action-dock__title">{name}</strong>
@@ -139,7 +142,13 @@ export function PurchaseBar({ game, theme, myId, currency }: PhaseBarProps) {
             {formatMoney(pending.price, currency)} · in cassa {formatMoney(cash, currency)}
           </span>
         </div>
-        {!canAfford ? <p className="action-dock__sub action-dock__sub--warn">Ti mancano {formatMoney(missing, currency)}.</p> : null}
+        {!canAfford ? (
+          <p className="action-dock__sub action-dock__sub--warn">Non puoi comprarla: ti mancano {formatMoney(missing, currency)}.</p>
+        ) : (
+          <p className="action-dock__sub">
+            {rent ? `Se è tua, chi ci si ferma ti paga da ${formatMoney(rent, currency)} in su.` : 'Se è tua, chi ci si ferma ti paga.'}
+          </p>
+        )}
         {localError ? (
           <p className="phase-bar__error" role="alert">
             {localError}

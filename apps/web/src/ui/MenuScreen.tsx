@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { AnimationSpeed, CameraMode, QualityLevel, RoomSettings } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
+import { HowToPlayButton } from './HowToPlay';
 import { ErrorBanner } from './Feedback';
 import { toggleFullscreen, useFullscreen } from './fullscreen';
 import { isTouch } from './mobile';
@@ -272,6 +273,7 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
           </span>
 
           <div className="menu-top__actions">
+            <HowToPlayButton />
             <button
               type="button"
               className="btn btn-primary menu-top__back"

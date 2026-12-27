@@ -108,6 +108,11 @@ export function cleanName(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ');
 }
 
+/** Il nome dato in automatico ("Giocatore X7K2") non dice chi sei: si propone il campo vuoto. */
+export function chosenName(name: string | undefined): string {
+  return name && !/^Giocatore [A-Z0-9]{4}$/.test(name) ? name : '';
+}
+
 export function nameError(raw: string): string | null {
   const name = cleanName(raw);
   if (name.length === 0) return 'Inserisci il tuo nome.';

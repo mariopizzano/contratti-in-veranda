@@ -4,6 +4,7 @@ import {
   Building2,
   Camera,
   Check,
+  CircleHelp,
   Copy,
   Handshake,
   Lock,
@@ -18,6 +19,8 @@ import { useGameStore } from '../store/gameStore';
 import { ActionDock } from './ActionDock';
 import { TradeBar } from './TradeBar';
 import { SpaceCard } from './SpaceCard';
+import { CoachTip } from './CoachTip';
+import { HowToPlay } from './HowToPlay';
 import { CameraControls } from './CameraControls';
 import { PlayerSheet } from './PlayerSheet';
 import { haptic, useScreenAwake } from './mobile';
@@ -76,6 +79,7 @@ export function GameHud() {
   const busy = useGameStore((s) => s.presentation.busy);
 
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const closePlayer = useCallback(() => setOpenPlayer(null), []);
   const closeSpace = useCallback(() => selectSpace(null), [selectSpace]);
 
@@ -211,7 +215,7 @@ export function GameHud() {
             </strong>
             <button
               type="button"
-              className="hud-iconbtn"
+              className="hud-iconbtn hud-room__copy"
               onClick={() => {
                 void copy(room.code);
               }}
@@ -219,6 +223,15 @@ export function GameHud() {
               title={copied ? 'Copiato!' : 'Copia codice stanza'}
             >
               {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className="hud-iconbtn"
+              onClick={() => setHelpOpen(true)}
+              aria-label="Come si gioca"
+              title="Come si gioca"
+            >
+              <CircleHelp size={17} aria-hidden="true" />
             </button>
             {isPaused ? (
               <span className="hud-chip hud-chip--warn" title="Partita in pausa">
@@ -292,7 +305,7 @@ export function GameHud() {
             >
               <CameraIcon size={17} aria-hidden="true" />
               <span className="hud-action__label" aria-hidden="true">
-                {cameraLabel}
+                Vista
               </span>
             </button>
             <button type="button" className="hud-action" onClick={openMenu} aria-label="Menu" title="Menu">
@@ -442,6 +455,13 @@ export function GameHud() {
       {!tradeOpen && selectedSpace === null && !sheetPlayer ? <CameraControls layout="compact" /> : null}
 
       <div className={`hud-dock-wrap${tradeOpen ? ' hud-dock-wrap--trade' : ''}`}>
+        <CoachTip
+          game={game}
+          myId={myId}
+          currency={currency}
+          hidden={tradeOpen || isPaused || helpOpen || selectedSpace !== null || sheetPlayer !== null}
+          onHelp={() => setHelpOpen(true)}
+        />
         {tradeOpen ? (
           <TradeBar game={game} theme={theme} myId={myId} currency={currency} />
         ) : (
@@ -461,6 +481,8 @@ export function GameHud() {
           />
         )}
       </div>
+
+      {helpOpen ? <HowToPlay onClose={() => setHelpOpen(false)} /> : null}
 
       <div className="hud-feedback">
         <ErrorBanner />
