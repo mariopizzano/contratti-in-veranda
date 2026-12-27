@@ -18,6 +18,7 @@ import {
 import type { CameraMode } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
 import { ActionDock } from './ActionDock';
+import { RollSummary } from './DiceFace';
 import { TradeBar } from './TradeBar';
 import { SpaceCard } from './SpaceCard';
 import { CoachTip } from './CoachTip';
@@ -365,6 +366,12 @@ export function GameHud() {
             })}
           </ul>
         </div>
+        {/* Il tiro resta in vista in ogni fase (pedina in marcia, acquisto, carta…), su tutti gli schermi. */}
+        {game.phase !== 'game_over' ? (
+          <div className="hud-roll">
+            <RollSummary />
+          </div>
+        ) : null}
       </header>
 
       {/* Rail giocatori verticale (solo desktop ≥1100px via media query). */}
