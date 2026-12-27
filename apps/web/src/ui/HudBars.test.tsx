@@ -168,7 +168,7 @@ function renderDock(game: GameView, extra: Partial<Parameters<typeof ActionDock>
 }
 
 describe('HUD smoke (SSR, store finto)', () => {
-  it('RollSummary legge solo presentedRoll e non mostra nulla durante busy', () => {
+  it('RollSummary legge solo presentedRoll e resta a schermo anche durante busy', () => {
     harness.state.presentation = { busy: false, readyModal: null };
     harness.state.presentedRoll = null;
     expect(renderClean(<RollSummary />)).toBe('');
@@ -184,7 +184,7 @@ describe('HUD smoke (SSR, store finto)', () => {
     expect(renderClean(<RollSummary />)).toContain('Doppio');
 
     harness.state.presentation = { busy: true, readyModal: null };
-    expect(renderClean(<RollSummary />)).toBe('');
+    expect(renderClean(<RollSummary />)).toContain('Doppio');
     harness.state.presentation = { busy: false, readyModal: null };
     harness.state.presentedRoll = null;
   });
@@ -200,12 +200,12 @@ describe('HUD smoke (SSR, store finto)', () => {
     harness.state.presentedRoll = null;
   });
 
-  it('turno: Lancia i dadi + riepilogo dadi; fine turno con Le mie proprietà', () => {
+  it('turno: Lancia i dadi senza riepilogo doppione; fine turno con Le mie proprietà', () => {
     const html = renderDock(makeGame());
     expect(html).toContain('Lancia i dadi');
     harness.state.presentedRoll = { dice: [4, 3], total: 7, doubles: false };
     const html2 = renderDock(makeGame());
-    expect(html2).toContain('roll-summary');
+    expect(html2).not.toContain('roll-summary');
     harness.state.presentedRoll = null;
     const end = renderDock(makeGame({ phase: 'awaiting_end_turn' }));
     expect(end).toContain('Fine turno');
@@ -447,13 +447,14 @@ describe('HUD smoke (SSR, store finto)', () => {
     expect(html).not.toContain('ui-overlay');
     expect(html).not.toContain('ui-drawer');
 
-    // Gate presentazione: durante busy solo "Azione in corso…" e nessun totale dadi.
+    // Gate presentazione: durante busy solo "Azione in corso…"; il tiro già fermo resta in vista.
     harness.state.presentation = { busy: true, readyModal: null };
     harness.state.presentedRoll = { dice: [4, 3], total: 7, doubles: false };
     html = renderHud();
     expect(html).toContain('Azione in corso…');
     expect(html).not.toContain('Lancia i dadi');
-    expect(html).not.toContain('roll-summary');
+    expect(html).toContain('hud-roll');
+    expect(html).toContain('totale 7');
 
     // Carta: per chi pesca solo pulsante; testo solo dentro sr-only.
     harness.state.presentation = { busy: false, readyModal: 'card' };

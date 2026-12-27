@@ -801,11 +801,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   presentationRoll(event) {
-    if (event.type !== 'DiceRolled') return;
+    // Anche il tiro chiesto da una carta si mostra: lì il doppio non conta.
     const roll: DiceRoll = {
       dice: [event.dice[0], event.dice[1]],
       total: event.total,
-      doubles: event.doubles,
+      doubles: event.type === 'DiceRolled' && event.doubles,
     };
     set({ presentedRoll: roll });
   },

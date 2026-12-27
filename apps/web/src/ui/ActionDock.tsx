@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Coins, Dices, KeyRound, Landmark, LoaderCircle, Lock, Pause, Play, WifiOff } from 'lucide-react';
 import type { GameCommand, GameView, Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
-import { RollSummary } from './DiceFace';
 import { RollButton } from './RollButton';
 import { AuctionBar, CardBar, DebtBar, GameOverBar, PurchaseBar } from './PhaseBars';
 import { HostPlayerActions } from './HostPlayerActions';
@@ -217,7 +216,6 @@ export function ActionDock({
             <p className="action-dock__eyebrow">Turno {game.turnNumber} · In attesa</p>
             <div className="action-dock__title-row">
               <strong className="action-dock__title">Turno di {activeName}</strong>
-              <RollSummary />
             </div>
             <p className="action-dock__sub">
               {me?.bankrupt
@@ -367,7 +365,6 @@ export function ActionDock({
           </p>
           <div className="action-dock__title-row">
             <strong className="action-dock__title">{isDoubleAgain ? 'Hai fatto doppio!' : 'È il tuo turno'}</strong>
-            <RollSummary />
           </div>
           {thirdDoubleRisk ? (
             <p className="action-dock__sub action-dock__sub--warn">Terzo doppio di fila: finiresti in prigione.</p>
@@ -392,7 +389,6 @@ export function ActionDock({
             <p className="action-dock__eyebrow">Turno {game.turnNumber} · Fine mossa</p>
             <div className="action-dock__title-row">
               <strong className="action-dock__title">Turno di {activeName}</strong>
-              <RollSummary />
             </div>
             <p className="action-dock__sub">
               {`Ha mosso e sta per finire il turno.${thenMe}`}
@@ -411,7 +407,6 @@ export function ActionDock({
           <p className="action-dock__eyebrow">Turno {game.turnNumber} · Fine mossa</p>
           <div className="action-dock__title-row">
             <strong className="action-dock__title">Mossa completata</strong>
-            <RollSummary />
           </div>
           <p className="action-dock__sub">
             {nextPlayer && nextPlayer.id !== myId
