@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { RollSummary } from './DiceFace';
 import { RollButton } from './RollButton';
 import { AuctionBar, CardBar, DebtBar, GameOverBar, PurchaseBar } from './PhaseBars';
+import { HostPlayerActions } from './HostPlayerActions';
 import { formatMoney } from './theme';
 
 export interface ActionDockProps {
@@ -161,8 +162,11 @@ export function ActionDock({
         </span>
         <div className="action-dock__status-copy">
           <strong>In attesa di {waitingOn.name}…</strong>
-          <span>Il giocatore è offline: la partita riprende appena rientra.</span>
+          <span>{isHost
+              ? 'È offline. Un bot può giocare al suo posto finché non rientra.'
+              : 'Il giocatore è offline: la partita riprende appena rientra.'}</span>
         </div>
+        <HostPlayerActions key={waitingOn.id} playerId={waitingOn.id} />
       </section>
     );
   }
@@ -197,7 +201,6 @@ export function ActionDock({
         theme={theme}
         myId={myId}
         currency={currency}
-        isHost={isHost}
         onReturnToLobby={onReturnToLobby}
         onExit={onExit}
       />

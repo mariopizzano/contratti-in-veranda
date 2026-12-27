@@ -256,9 +256,9 @@ describe('fine partita e classifica', () => {
     expect(res.events[0]).toMatchObject({ type: 'Bankrupt', playerId: P1, creditorId: P2 });
     const ended = res.events[1] as Extract<GameEvent, { type: 'GameEnded' }>;
     expect(ended.winnerId).toBe(P2);
-    // P2: cash 1500 + 5 + 50 = 1555; proprietà 3 (60), 5 (200), 12 (150), 1 (60), 6 (100)
+    // P2: cash 1500 + 5 + 50 = 1555; proprietà 3 (60), 5 (200), 12 (150), 1 (60), 6 (100, ipotecata per 50)
     expect(ended.standings).toEqual([
-      { playerId: P2, cash: 1555, netWorth: 1555 + 60 + 200 + 150 + 60 + 100 },
+      { playerId: P2, cash: 1555, netWorth: 1555 + 60 + 200 + 150 + 60 + 100 - 50 },
       { playerId: P1, cash: 0, netWorth: 0 },
     ]);
     expect(res.state.phase).toBe('game_over');

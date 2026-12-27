@@ -162,6 +162,7 @@ export function createGame(input: CreateGameInput): { state: GameState; events: 
     seq: 0,
     rngState,
     nextTradeSeq: 1,
+    stats: { worth: [{ turn: 0, values: playerStates.map(() => opts.startingCash) }], rent: {}, topRent: null },
     resume: null,
     debtQueue: [],
   };

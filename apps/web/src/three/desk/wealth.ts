@@ -3,7 +3,7 @@
  *
  * Deve restare coerente con `netWorth` del motore (`packages/game-engine/src/view.ts`):
  *   patrimonio = cash + somma(deed.price dei contratti posseduti) + livello * houseCost (strade, hotel = 5 livelli).
- * Le proprietà ipotecate continuano a valere il loro prezzo (come nel motore).
+ * Dalle proprietà ipotecate si sottrae l'importo dell'ipoteca (come nel motore).
  */
 import type { GameView, PlayerId, Theme, ThemeSpace, TradeBundle } from '@monopoly/protocol';
 
@@ -11,7 +11,7 @@ export interface PlayerWealth {
   playerId: PlayerId;
   /** Liquidità (cash). */
   cash: number;
-  /** Somma dei prezzi dei contratti posseduti. */
+  /** Somma dei prezzi dei contratti posseduti, al netto delle ipoteche. */
   propertyValue: number;
   /** Somma livello * houseCost delle strade possedute (hotel = 5). */
   buildingValue: number;
@@ -80,7 +80,7 @@ export function playerWealth(theme: Theme, game: GameView | null | undefined, pl
     const space: ThemeSpace | undefined = theme.spaces?.[index];
     const deed = space?.deed;
     if (!deed) continue;
-    propertyValue += deed.price;
+    propertyValue += deed.price - (prop.mortgaged ? deed.mortgage : 0);
     propertyCount += 1;
     if (deed.kind === 'street') {
       buildingValue += clampLevel(prop.houses) * deed.houseCost;

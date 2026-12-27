@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  REACTION_KINDS,
   TOKEN_IDS,
   type GameCommand,
   type RoomSettings,
@@ -172,6 +173,11 @@ export const roomKickSchema = z.object({
 
 export const roomPauseSchema = z.object({
   paused: z.boolean({ invalid_type_error: 'deve essere un booleano' }),
+});
+
+export const roomReactSchema = z.object({
+  kind: z.enum(REACTION_KINDS, { errorMap: () => ({ message: 'reazione sconosciuta' }) }),
+  targetId: z.string().min(1, 'obbligatorio').max(64, 'troppo lungo').optional(),
 });
 
 export const sessionUpdateNameSchema = z.object({

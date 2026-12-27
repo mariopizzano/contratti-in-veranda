@@ -239,6 +239,9 @@ export interface RoomOptions {
 /** Pausa minima (ms) tra due offerte accettate dello stesso giocatore in un'asta. */
 export const AUCTION_BID_COOLDOWN_MS = 2000;
 
+/** Attesa minima (ms) prima che l'host possa continuare senza un giocatore offline. */
+export const OFFLINE_REMOVE_MS = 60_000;
+
 export interface RoomSettings extends RoomOptions {
   maxPlayers: number;
 }
@@ -409,9 +412,19 @@ export interface GameState {
   /** Stato interno del PRNG (mulberry32). Non esporre al client. */
   rngState: number;
   nextTradeSeq: number;
+  /** Numeri per la schermata finale; nella vista compaiono solo a partita finita. */
+  stats?: GameStats;
   /** Interni al motore, mai presenti in GameView. */
   resume?: ResumeContext | null;
   debtQueue?: CardPaymentQueueItem[];
+}
+
+export interface GameStats {
+  /** Patrimonio di ogni giocatore (nell'ordine di `players`) alla fine dei turni. */
+  worth: Array<{ turn: number; values: number[] }>;
+  /** Affitti chiesti da ogni casella. */
+  rent: Record<number, number>;
+  topRent: { spaceIndex: number; payerId: PlayerId; ownerId: PlayerId; amount: number } | null;
 }
 
 /** Vista filtrata e sicura per un singolo giocatore. */
@@ -436,6 +449,8 @@ export interface GameView {
   buildings: { houses: number; hotels: number };
   winnerId: PlayerId | null;
   seq: number;
+  /** Solo a partita finita. */
+  stats?: GameStats;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -745,6 +760,8 @@ export interface BankruptEvent extends EventBase {
   type: 'Bankrupt';
   playerId: PlayerId;
   creditorId: PlayerId | 'bank';
+  /** true = ha lasciato la partita (ritiro o esclusione perché offline), non è fallito per debiti */
+  withdrawn?: boolean;
 }
 
 export interface TurnEndedEvent extends EventBase {
@@ -811,6 +828,12 @@ export interface RoomPlayer {
   ready: boolean;
   connected: boolean;
   isGuest: boolean;
+  /** Solo per chi è offline in partita: ms prima che l'host possa continuare senza di lui (0 = già ora). */
+  removableInMs?: number;
+  /** Giocatore controllato dal computer, aggiunto in lobby. */
+  isBot?: boolean;
+  /** Un bot sta giocando al posto di questa persona finché non rientra. */
+  autopilot?: boolean;
 }
 
 /** Vista pubblica della stanza (game già filtrato per il destinatario). */
@@ -824,6 +847,22 @@ export interface RoomState {
   paused: boolean;
   createdAt: number;
   updatedAt: number;
+}
+
+/** Reazioni rapide; 'hop' e 'bump' muovono anche le pedine. */
+export const REACTION_KINDS = ['clap', 'laugh', 'wow', 'cry', 'angry', 'hop', 'bump'] as const;
+export type ReactionKind = (typeof REACTION_KINDS)[number];
+/** Pausa minima (ms) tra due reazioni dello stesso giocatore. */
+export const REACTION_COOLDOWN_MS = 1500;
+
+export interface RoomReactInput {
+  kind: ReactionKind;
+  /** Solo per 'bump': la pedina da far cadere. */
+  targetId?: PlayerId;
+}
+
+export interface RoomReaction extends RoomReactInput {
+  playerId: PlayerId;
 }
 
 export interface GameUpdatePayload {
@@ -918,6 +957,11 @@ export interface RoomKickInput {
   playerId: PlayerId;
 }
 
+/** Il proprio id = ritiro; quello di un altro = l'host continua senza un giocatore offline. */
+export interface GameWithdrawInput {
+  playerId: PlayerId;
+}
+
 export interface RoomPauseInput {
   paused: boolean;
 }
@@ -937,6 +981,12 @@ export interface ClientToServerEvents {
   'room:startGame': (ack: (res: Ack) => void) => void;
   'room:returnToLobby': (ack: (res: Ack) => void) => void;
   'room:pause': (input: RoomPauseInput, ack: (res: Ack) => void) => void;
+  /** Host in lobby: aggiunge un giocatore controllato dal computer. */
+  'room:addBot': (ack: (res: Ack) => void) => void;
+  /** Host in partita: un bot gioca al posto di un giocatore offline finché non rientra. */
+  'room:setAutopilot': (input: GameWithdrawInput, ack: (res: Ack) => void) => void;
+  'room:react': (input: RoomReactInput, ack: (res: Ack) => void) => void;
+  'game:withdraw': (input: GameWithdrawInput, ack: (res: Ack) => void) => void;
   'game:command': (input: GameCommandInput, ack: (res: Ack) => void) => void;
   'session:updateName': (input: { name: string }, ack: (res: Ack<{ name: string }>) => void) => void;
 }
@@ -944,6 +994,7 @@ export interface ClientToServerEvents {
 export interface ServerToClientEvents {
   'room:update': (room: RoomState) => void;
   'game:update': (payload: GameUpdatePayload) => void;
+  'room:reaction': (payload: RoomReaction) => void;
   'room:closed': (payload: { reason: string }) => void;
   'room:kicked': (payload: { reason: string }) => void;
   'room:error': (payload: { code: string; message: string }) => void;
@@ -1033,6 +1084,8 @@ export interface StageApi {
   moveToken(playerId: string, path: number[], opts?: { salary?: number; reason?: MoveReason }): Promise<void>;
   /** Teletrasporto (es. vai in prigione, carte a lunga distanza). */
   teleportToken(playerId: string, to: number, opts?: { reason?: MoveReason }): Promise<void>;
+  /** Dispetti tra pedine: saltello o caduta con rialzo. Ignorato se la pedina si sta già muovendo. */
+  nudgeToken(playerId: string, kind: 'hop' | 'bump'): void;
   /** Rimuove il token (bancarotta). */
   vanishToken(playerId: string): Promise<void>;
 

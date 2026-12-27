@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   COLOR_GROUP_IDS,
   DEFAULT_ROOM_SETTINGS,
+  OFFLINE_REMOVE_MS,
   PLAYER_COLORS,
   TOKEN_IDS,
   type ColorGroupId,
@@ -25,6 +26,7 @@ import {
 } from '@monopoly/protocol';
 import { getTheme } from '@monopoly/themes';
 import { nextDie } from '@monopoly/game-engine';
+import { anyHumanConnected, BOT_NAMES, botControlled, isHuman } from './bots.js';
 import { defaultEngine, type GameEngineApi } from './engine.js';
 import {
   generateRoomCode,
@@ -96,6 +98,10 @@ export interface RoomPlayerRecord {
   ready: boolean;
   connected: boolean;
   isGuest: boolean;
+  /** Giocatore del computer aggiunto in lobby: sempre connesso, mai host. */
+  isBot?: boolean;
+  /** Persona offline sostituita da un bot finché non rientra. */
+  autopilot?: boolean;
 }
 
 /** Stato completo della stanza lato server (pubblico + GameState completo). */
@@ -189,6 +195,8 @@ function revivePlayer(raw: unknown): RoomPlayerRecord | null {
     ready: rec.ready === true,
     connected: rec.connected === true,
     isGuest: rec.isGuest !== false,
+    ...(rec.isBot === true ? { isBot: true } : {}),
+    ...(rec.autopilot === true ? { autopilot: true } : {}),
   };
 }
 
@@ -230,7 +238,7 @@ function reviveRoom(raw: unknown): RoomRecord | null {
   if (status === 'playing' && !game) return null;
 
   let hostId = typeof rec.hostId === 'string' ? rec.hostId : '';
-  if (!players.some((p) => p.id === hostId)) hostId = players[0]!.id;
+  if (!players.some((p) => p.id === hostId)) hostId = (players.find(isHuman) ?? players[0]!).id;
   let originalHostId = typeof rec.originalHostId === 'string' ? rec.originalHostId : hostId;
   if (!players.some((p) => p.id === originalHostId)) originalHostId = hostId;
   if (status === 'lobby') {
@@ -365,7 +373,7 @@ export class RoomManager {
       // La stanza parte congelata (nessun timer) e i timer offline ripartiranno alla prima riconnessione.
       let changed = false;
       for (const player of room.players) {
-        if (player.connected) {
+        if (player.connected && isHuman(player)) {
           player.connected = false;
           changed = true;
         }
@@ -390,7 +398,7 @@ export class RoomManager {
     for (const room of [...this.rooms.values()]) {
       const inactiveFor = now - room.updatedAt;
       let expired = false;
-      if (room.status === 'lobby' && room.players.every((p) => !p.connected) && inactiveFor >= LOBBY_EMPTY_TTL_MS) {
+      if (room.status === 'lobby' && !anyHumanConnected(room) && inactiveFor >= LOBBY_EMPTY_TTL_MS) {
         expired = true;
       }
       if (!expired && inactiveFor >= INACTIVE_TTL_MS) expired = true;
@@ -467,7 +475,7 @@ export class RoomManager {
     let changed = false;
     if (room.status === 'lobby') {
       if (!room.players.some((p) => p.id === room.hostId)) {
-        const next = room.players[0]?.id;
+        const next = room.players.find(isHuman)?.id;
         if (next) {
           this.assignHost(room, next);
           changed = true;
@@ -488,7 +496,7 @@ export class RoomManager {
     }
 
     if (!room.players.some((p) => p.id === room.originalHostId)) {
-      const nextOriginal = room.players[0]?.id ?? room.hostId;
+      const nextOriginal = room.players.find(isHuman)?.id ?? room.hostId;
       if (room.originalHostId !== nextOriginal) {
         room.originalHostId = nextOriginal;
         changed = true;
@@ -501,7 +509,7 @@ export class RoomManager {
       nextHost = original.id;
     } else {
       const firstConnected = room.players
-        .filter((p) => p.connected)
+        .filter((p) => p.connected && isHuman(p))
         .sort((a, b) => a.seat - b.seat)[0];
       nextHost = firstConnected ? firstConnected.id : room.originalHostId;
     }
@@ -527,8 +535,9 @@ export class RoomManager {
   /** Aggiorna `connected` e la tracciamento dei tempi di disconnessione; ritorna true se cambiato. */
   private applyConnection(room: RoomRecord, player: RoomPlayerRecord, connected: boolean): boolean {
     if (player.connected === connected) return false;
-    const wasAnyConnected = room.players.some((p) => p.connected);
+    const wasAnyConnected = anyHumanConnected(room);
     player.connected = connected;
+    delete player.autopilot;
     const offline = (room.offlineSince ??= {});
     if (connected) {
       delete offline[player.id];
@@ -573,6 +582,9 @@ export class RoomManager {
       ready: p.ready,
       connected: p.connected,
       isGuest: p.isGuest,
+      ...(room.status === 'playing' && !p.connected ? { removableInMs: this.removableInMs(room, p.id) } : {}),
+      ...(p.isBot ? { isBot: true } : {}),
+      ...(p.autopilot ? { autopilot: true } : {}),
     }));
     return {
       code: room.code,
@@ -585,6 +597,16 @@ export class RoomManager {
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
     };
+  }
+
+  /**
+   * Attesa prima di poter espellere qualcuno: solo per chi ha creato la stanza e si è appena
+   * disconnesso, così l'host provvisorio non può cacciarlo per un attimo di linea assente.
+   */
+  private removableInMs(room: RoomRecord, playerId: PlayerId): number {
+    if (playerId !== room.originalHostId) return 0;
+    const since = room.offlineSince?.[playerId] ?? this.now();
+    return Math.max(0, since + OFFLINE_REMOVE_MS - this.now());
   }
 
   stateFor(code: string, viewerId: PlayerId | null): RoomState | null {
@@ -770,17 +792,17 @@ export class RoomManager {
     const wasOriginalHost = room.originalHostId === playerId;
     room.players.splice(index, 1);
     if (room.offlineSince) delete room.offlineSince[playerId];
-    if (room.players.length === 0) {
+    if (!room.players.some(isHuman)) {
       this.deleteRoom(room.code);
       return ok({ room: null, closed: true, removed: true, remainingPlayerIds: [] });
     }
     if (room.status === 'lobby') {
       if (wasHost || wasOriginalHost) {
-        this.assignHost(room, room.players[0]!.id);
+        this.assignHost(room, room.players.find(isHuman)!.id);
       }
       room.originalHostId = room.hostId;
     } else if (wasOriginalHost) {
-      room.originalHostId = room.players[0]!.id;
+      room.originalHostId = room.players.find(isHuman)!.id;
       this.syncHost(room);
     } else if (wasHost) {
       // L'host delegato ha lasciato una stanza in partita: torna l'host originale o il primo connesso.
@@ -927,6 +949,70 @@ export class RoomManager {
     return ok({ room, targetId });
   }
 
+  addBot(code: string, actorId: PlayerId): OpResult<{ room: RoomRecord }> {
+    const room = this.get(code);
+    if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
+    if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+    if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può aggiungere un bot.');
+    if (room.status !== 'lobby') return fail('NOT_IN_LOBBY', 'I bot si aggiungono solo in lobby.');
+    if (room.players.length >= room.settings.maxPlayers) return fail('ROOM_FULL', 'La stanza è piena.');
+    const tokenId = this.firstFreeToken(room);
+    const seat = this.firstFreeSeat(room);
+    const name = BOT_NAMES.find((n) => !room.players.some((p) => namesEqual(p.name, n)));
+    if (!tokenId || seat === null || !name) return fail('ROOM_FULL', 'Non c\'è posto per un altro bot.');
+    room.players.push({
+      id: `bot-${randomUUID()}`,
+      name,
+      tokenId,
+      color: PLAYER_COLORS[seat % PLAYER_COLORS.length]!,
+      seat,
+      isHost: false,
+      ready: true,
+      connected: true,
+      isGuest: true,
+      isBot: true,
+    });
+    room.players.sort((a, b) => a.seat - b.seat);
+    this.touch(room);
+    this.save(room);
+    return ok({ room });
+  }
+
+  /** Un bot gioca al posto di una persona offline; al rientro la persona riprende il controllo. */
+  setAutopilot(code: string, actorId: PlayerId, targetId: PlayerId): OpResult<{ room: RoomRecord }> {
+    const room = this.get(code);
+    if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
+    if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+    if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può far giocare un bot.');
+    if (room.status !== 'playing' || !room.game) return fail('NOT_PLAYING', 'La partita non è in corso.');
+    const target = room.players.find((p) => p.id === targetId);
+    if (!target) return fail('PLAYER_NOT_FOUND', 'Giocatore non trovato nella stanza.');
+    if (target.connected) return fail('PLAYER_CONNECTED', `${target.name} è di nuovo in partita.`);
+    if (room.game.players.find((p) => p.id === targetId)?.bankrupt) {
+      return fail('INVALID_TARGET', `${target.name} è già fuori dalla partita.`);
+    }
+    target.autopilot = true;
+    this.touch(room);
+    this.save(room);
+    return ok({ room });
+  }
+
+  /** Prossima mossa di un bot della stanza, se tocca a uno di loro. */
+  nextBotMove(
+    room: RoomRecord,
+    canPropose: (playerId: PlayerId) => boolean,
+  ): { playerId: PlayerId; command: GameCommand } | null {
+    if (room.status !== 'playing' || room.paused || !room.game || !this.engine.chooseBotCommand) return null;
+    if (!anyHumanConnected(room)) return null;
+    const theme = getTheme(room.game.themeId);
+    if (!theme) return null;
+    for (const playerId of botControlled(room)) {
+      const command = this.engine.chooseBotCommand(room.game, playerId, theme, { canPropose: canPropose(playerId) });
+      if (command) return { playerId, command };
+    }
+    return null;
+  }
+
   startGame(code: string, actorId: PlayerId): OpResult<{ room: RoomRecord; state: GameState; events: GameEvent[] }> {
     const room = this.get(code);
     if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
@@ -1059,6 +1145,56 @@ export class RoomManager {
     }
     this.save(room);
     return ok({ room, state: result.state, events: result.events, finished, summary });
+  }
+
+  /**
+   * Un giocatore lascia definitivamente la partita: per scelta propria, oppure perché l'host
+   * continua senza di lui dopo `OFFLINE_REMOVE_MS` di disconnessione. Consentito anche in pausa.
+   */
+  withdrawPlayer(
+    code: string,
+    actorId: PlayerId,
+    targetId: PlayerId,
+  ): OpResult<{ room: RoomRecord; events: GameEvent[]; finished: boolean; summary: MatchSummary | null }> {
+    const room = this.get(code);
+    if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
+    if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+    if (room.status !== 'playing' || !room.game) return fail('NOT_PLAYING', 'La partita non è in corso.');
+    const target = room.players.find((p) => p.id === targetId);
+    if (!target) return fail('PLAYER_NOT_FOUND', 'Giocatore non trovato nella stanza.');
+    if (targetId !== actorId) {
+      if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può espellere un giocatore.');
+      const wait = this.removableInMs(room, targetId);
+      if (wait > 0) {
+        return fail('TOO_EARLY', `Aspetta ancora ${Math.ceil(wait / 1000)} s prima di espellere ${target.name}.`);
+      }
+    }
+    const theme = getTheme(room.game.themeId);
+    if (!theme) return fail('INVALID_SETTINGS', 'Tema non disponibile.');
+    if (!this.engine.withdrawPlayer) return fail('ENGINE_ERROR', 'Il motore di gioco non supporta il ritiro.');
+
+    let result: ReturnType<GameEngineApi['applyCommand']>;
+    try {
+      result = this.engine.withdrawPlayer(room.game, targetId, theme);
+    } catch (err) {
+      this.logger.error({ code: room.code, err: describeError(err) }, 'withdrawPlayer del motore fallito');
+      return fail('ENGINE_ERROR', 'Errore del motore di gioco.');
+    }
+    if (!result.ok) return fail(result.code, result.message);
+
+    room.game = result.state;
+    room.eventLog = [...room.eventLog, ...result.events].slice(-MAX_EVENT_LOG);
+    const finished = result.state.phase === 'game_over';
+    const summary = finished ? this.finalizeMatch(room) : null;
+    if (targetId !== actorId) {
+      // Chi viene espulso lascia anche la stanza: non assiste al resto e non torna per la rivincita.
+      room.players = room.players.filter((p) => p.id !== targetId);
+      if (room.offlineSince) delete room.offlineSince[targetId];
+      if (room.originalHostId === targetId) room.originalHostId = actorId;
+    }
+    if (!finished) this.touch(room);
+    this.save(room);
+    return ok({ room, events: result.events, finished, summary });
   }
 
   /**
@@ -1200,7 +1336,6 @@ export class RoomManager {
     const room = this.get(code);
     if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
     if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
-    if (room.hostId !== actorId) return fail('NOT_HOST', 'Solo l\'host può tornare alla lobby.');
     if (room.status !== 'finished') return fail('NOT_FINISHED', 'Si può tornare in lobby solo a partita finita.');
 
     const restoredHost = room.players.some((p) => p.id === room.originalHostId)
@@ -1215,7 +1350,10 @@ export class RoomManager {
     room.offlineSince = {};
     this.assignHost(room, restoredHost);
     room.originalHostId = room.hostId;
-    for (const player of room.players) player.ready = false;
+    for (const player of room.players) {
+      player.ready = player.isBot === true;
+      delete player.autopilot;
+    }
     this.touch(room);
     this.save(room);
     return ok({ room });
@@ -1239,7 +1377,7 @@ export class RoomManager {
       return ok({ room, steps, finished: false, summary: null });
     }
     // Stanza congelata: nessun giocatore connesso → nessun timer automatico deve scattare.
-    if (!room.players.some((p) => p.connected)) {
+    if (!anyHumanConnected(room)) {
       return ok({ room, steps, finished: false, summary: null });
     }
 
@@ -1398,7 +1536,7 @@ function fallbackNetWorth(state: GameState, playerId: PlayerId, theme: Theme): n
     const space = theme.spaces[Number(key)];
     const deed = space?.deed;
     if (!deed) continue;
-    total += deed.price;
+    total += deed.price - (property.mortgaged ? deed.mortgage : 0);
     if (deed.kind === 'street') total += property.houses * deed.houseCost;
   }
   return total;

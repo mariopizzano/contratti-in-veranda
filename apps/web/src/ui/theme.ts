@@ -283,7 +283,7 @@ export function playerNetWorth(game: GameView, theme: Theme, player: PlayerState
     if (prop.owner !== player.id) continue;
     const deed = theme.spaces?.[Number(key)]?.deed;
     if (!deed) continue;
-    total += deed.price;
+    total += deed.price - (prop.mortgaged ? deed.mortgage : 0);
     if (deed.kind === 'street') total += prop.houses * deed.houseCost;
   }
   return total;

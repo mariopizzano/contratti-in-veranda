@@ -18,6 +18,7 @@ import { createDirector, humanizeEvent } from './index';
 
 type CallName =
   | 'sync'
+  | 'nudgeToken'
   | 'setQuality'
   | 'setCameraMode'
   | 'setAnimationSpeed'
@@ -80,6 +81,9 @@ function createFakeStage(): FakeStage {
     },
     setAnimationSpeed(speed) {
       rec('setAnimationSpeed', [speed]);
+    },
+    nudgeToken(playerId, kind) {
+      rec('nudgeToken', [playerId, kind]);
     },
     setSceneMode(mode) {
       rec('setSceneMode', [mode]);

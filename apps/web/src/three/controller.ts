@@ -1274,6 +1274,38 @@ export class StageController implements StageApi {
     this.updateJailBars();
   }
 
+  /** Dispetti tra giocatori: muove solo il corpo della pedina, mai la casella. */
+  nudgeToken(playerId: PlayerId, kind: 'hop' | 'bump'): void {
+    const handle = this.tokenHandles.get(playerId);
+    const s = this.speedFactor();
+    if (!this.active || !handle || s === 0 || this.isTokenMoving(playerId)) return;
+    const { body } = handle;
+    const y = body.position.y;
+    const tilt = body.rotation.z;
+    const rest = (): void => {
+      body.position.y = y;
+      body.rotation.z = tilt;
+    };
+    const { promise, entry } = this.startTimeline((tl) => {
+      if (kind === 'hop') {
+        tl.to(body.position, { y: y + 0.55, duration: 0.2 * s, ease: 'power2.out' });
+        tl.to(body.position, { y, duration: 0.4 * s, ease: 'bounce.out' });
+      } else {
+        // Cade su un fianco, resta un attimo a terra e si rialza dondolando.
+        tl.to(body.rotation, { z: tilt + 1.45, duration: 0.42 * s, ease: 'bounce.out' }, 0);
+        tl.to(body.position, { y: y + 0.12, duration: 0.2 * s }, 0);
+        tl.to(body.rotation, { z: tilt, duration: 0.6 * s, ease: 'back.out(2.2)' }, 0.85 * s);
+        tl.to(body.position, { y, duration: 0.3 * s }, 0.95 * s);
+      }
+    }, rest);
+    this.tokenAnims.set(playerId, entry);
+    void promise.then(() => {
+      if (this.tokenAnims.get(playerId) !== entry) return;
+      this.tokenAnims.delete(playerId);
+      rest();
+    });
+  }
+
   async vanishToken(playerId: PlayerId): Promise<void> {
     if (!this.active) return;
     const state = this.tokenState.get(playerId);

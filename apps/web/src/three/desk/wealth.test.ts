@@ -103,7 +103,7 @@ describe('playerWealth', () => {
     const game = fakeGame({
       properties: {
         1: { owner: 'a', houses: 2, mortgaged: false }, // brown 60 + 2*50
-        3: { owner: 'a', houses: 0, mortgaged: true }, // brown 60 (ipotecata: vale comunque il prezzo)
+        3: { owner: 'a', houses: 0, mortgaged: true }, // brown 60 (ipotecata per 30)
         5: { owner: 'a', houses: 0, mortgaged: false }, // stazione 200
         6: { owner: 'b', houses: 4, mortgaged: false }, // lightblue 100 + 4*50
         12: { owner: 'b', houses: 0, mortgaged: false }, // società 150
@@ -111,10 +111,10 @@ describe('playerWealth', () => {
     });
     const a = playerWealth(theme, game, 'a')!;
     expect(a.cash).toBe(1500);
-    expect(a.propertyValue).toBe(60 + 60 + 200);
+    expect(a.propertyValue).toBe(60 + (60 - 30) + 200);
     expect(a.buildingValue).toBe(100);
-    expect(a.immovableValue).toBe(420);
-    expect(a.total).toBe(1920);
+    expect(a.immovableValue).toBe(390);
+    expect(a.total).toBe(1890);
     expect(a.propertyCount).toBe(3);
 
     const b = playerWealth(theme, game, 'b')!;

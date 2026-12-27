@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Bot,
   Building2,
   Check,
   ChevronDown,
@@ -286,6 +287,7 @@ function LobbyRoom({ room }: { room: RoomState }) {
   const chooseToken = useGameStore((s) => s.chooseToken);
   const setReady = useGameStore((s) => s.setReady);
   const kickPlayer = useGameStore((s) => s.kickPlayer);
+  const addBot = useGameStore((s) => s.addBot);
   const leaveRoom = useGameStore((s) => s.leaveRoom);
   const startGame = useGameStore((s) => s.startGame);
   const { copied, copy } = useCopyFeedback(2400);
@@ -362,7 +364,7 @@ function LobbyRoom({ room }: { room: RoomState }) {
         }
       : {
           title: 'Ora invita i tuoi amici',
-          text: 'Manda il link qui sotto: chi lo apre entra in questa stanza. Per iniziare basta che arrivi una persona.',
+          text: 'Manda il link qui sotto: chi lo apre entra in questa stanza. Per iniziare basta una persona, oppure aggiungi un bot e gioca subito.',
         }
     : me?.ready
       ? {
@@ -376,7 +378,7 @@ function LobbyRoom({ room }: { room: RoomState }) {
 
   let startHint: string;
   if (!canStart) {
-    startHint = 'Il pulsante si accende appena entra un altro giocatore.';
+    startHint = 'Il pulsante si accende appena entra un altro giocatore o aggiungi un bot.';
   } else if (notReadyCount > 0) {
     startHint = `${notReadyCount === 1 ? 'Un giocatore non ha ancora segnato' : `${notReadyCount} giocatori non hanno ancora segnato`} di essere pronto: puoi avviare lo stesso.`;
   } else {
@@ -559,7 +561,13 @@ function LobbyRoom({ room }: { room: RoomState }) {
                             </span>
                           ) : null}
                           {isMe ? <span className="tag tag--me">Tu</span> : null}
-                          {player.isGuest ? <span className="tag tag--guest">Ospite</span> : null}
+                          {player.isBot ? (
+                            <span className="tag tag--guest">
+                              <Bot size={11} aria-hidden="true" /> Bot
+                            </span>
+                          ) : player.isGuest ? (
+                            <span className="tag tag--guest">Ospite</span>
+                          ) : null}
                           {!player.connected ? (
                             <span className="tag tag--offline" title="Disconnesso dalla stanza">
                               <WifiOff size={11} aria-hidden="true" /> Offline
@@ -590,6 +598,11 @@ function LobbyRoom({ room }: { room: RoomState }) {
                       {freeSeats === 1 ? 'C’è ancora 1 posto libero.' : `Ci sono ancora ${freeSeats} posti liberi.`}{' '}
                       <strong>Chi apre il link compare qui.</strong>
                     </span>
+                    {isHost ? (
+                      <button type="button" className="btn btn-secondary btn-sm lobby-add-bot" onClick={addBot}>
+                        <Bot size={15} aria-hidden="true" /> Aggiungi un bot
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </article>

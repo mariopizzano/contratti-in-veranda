@@ -1,7 +1,8 @@
 import { useEffect, type CSSProperties } from 'react';
-import { Building2, Handshake, Lock, WifiOff, X } from 'lucide-react';
+import { Bot, Building2, Handshake, Lock, WifiOff, X } from 'lucide-react';
 import type { GameView, Theme } from '@monopoly/protocol';
 import { useGameStore } from '../store/gameStore';
+import { HostPlayerActions } from './HostPlayerActions';
 import { TokenGlyph } from './tokens';
 import { useSheetDismiss } from './useSheetDismiss';
 import {
@@ -44,6 +45,8 @@ export interface PlayerSheetProps {
 export function PlayerSheet({ game, theme, myId, playerId, connected, onClose, onOpenProperties, onSelectSpace }: PlayerSheetProps) {
   const startTradeDraft = useGameStore((s) => s.startTradeDraft);
   const busy = useGameStore((s) => s.presentation.busy);
+  const seat = useGameStore((s) => s.room?.players.find((p) => p.id === playerId));
+  const byBot = Boolean(seat?.isBot || seat?.autopilot);
   const drag = useSheetDismiss(onClose);
 
   useEffect(() => {
@@ -95,7 +98,7 @@ export function PlayerSheet({ game, theme, myId, playerId, connected, onClose, o
         </div>
       </div>
 
-      {player.bankrupt || player.inJail || !connected || jailCards > 0 ? (
+      {player.bankrupt || player.inJail || !connected || byBot || jailCards > 0 ? (
         <ul className="player-sheet__flags">
           {player.bankrupt ? <li>Fallito</li> : null}
           {player.inJail && !player.bankrupt ? (
@@ -103,7 +106,11 @@ export function PlayerSheet({ game, theme, myId, playerId, connected, onClose, o
               <Lock size={12} aria-hidden="true" /> In prigione
             </li>
           ) : null}
-          {!connected ? (
+          {byBot ? (
+            <li>
+              <Bot size={12} aria-hidden="true" /> {seat?.isBot ? 'Bot' : 'Offline: gioca un bot'}
+            </li>
+          ) : !connected ? (
             <li>
               <WifiOff size={12} aria-hidden="true" /> Offline
             </li>
@@ -156,6 +163,7 @@ export function PlayerSheet({ game, theme, myId, playerId, connected, onClose, o
           >
             <Handshake size={16} aria-hidden="true" /> Proponi uno scambio
           </button>
+          <HostPlayerActions playerId={player.id} />
         </div>
       )}
     </aside>

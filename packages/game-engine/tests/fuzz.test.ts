@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameCommand, GameEvent, GameState, Theme } from '@monopoly/protocol';
-import { applyCommand, viewFor } from '../src/index';
+import { applyCommand, viewFor, withdrawPlayer } from '../src/index';
 import { hashSeed, nextRandom } from '../src/rng';
 import { makeGame, makePlayers, makeOptions, makeTheme, P1 } from './fixture';
 import { createGame } from '../src/index';
@@ -226,6 +226,15 @@ function checkInvariants(state: GameState, theme: Theme, prevSeq: number, events
   }
 }
 
+function checkWithdrawn(state: GameState, id: string): void {
+  const player = playerOf(state, id);
+  invariant(player.bankrupt && player.cash === 0, 'ritirato ancora in gioco');
+  invariant(Object.values(state.properties).every((p) => p.owner !== id), 'il ritirato possiede ancora proprietà');
+  invariant(state.trades.every((t) => t.fromPlayerId !== id && t.toPlayerId !== id), 'scambi del ritirato ancora aperti');
+  invariant(!state.auction?.activeBidders.includes(id) && state.auction?.highestBidder !== id, 'ritirato ancora in asta');
+  invariant(state.debt?.debtorId !== id && state.debt?.creditorId !== id, 'debito del ritirato ancora aperto');
+}
+
 describe('fuzz deterministico: invarianti su molte partite', () => {
   it('10 partite casuali (2..5 giocatori) senza violazioni di invarianti', () => {
     const theme = makeTheme();
@@ -281,6 +290,54 @@ describe('fuzz deterministico: invarianti su molte partite', () => {
     expect(totalCommands).toBeGreaterThan(500);
     expect(totalOk).toBeGreaterThan(300);
   }, 20_000);
+
+  it('ritiri casuali in ogni fase: nessuna partita resta bloccata o incoerente', () => {
+    const theme = makeTheme();
+    const phases = new Set<string>();
+    let withdrawals = 0;
+    for (let g = 0; g < 150; g++) {
+      const rnd = makeRng(`withdraw-${g}`);
+      let { state } = createGame({
+        gameId: `w-${g}`,
+        theme,
+        options: makeOptions({ startingCash: 300 + (g % 4) * 300, auction: g % 5 !== 0 }),
+        players: makePlayers(3 + (g % 3)),
+        seed: `w-seed-${g}`,
+      });
+      for (let step = 0; step < 250 && state.phase !== 'game_over'; step++) {
+        const prevSeq = state.seq;
+        // Le fasi rare hanno più probabilità di ricevere un ritiro.
+        const chance = state.phase === 'pending_debt' || state.phase === 'auction' ? 0.12 : 0.01;
+        if (rnd() < chance) {
+          const target = pick(rnd, state.players.filter((p) => !p.bankrupt));
+          const before = JSON.stringify(state);
+          const res = withdrawPlayer(state, target.id, theme);
+          if (!res.ok) throw new Error(`ritiro fallito in ${state.phase}: ${res.message}`);
+          invariant(JSON.stringify(state) === before, 'stato di input mutato');
+          phases.add(state.phase);
+          withdrawals += 1;
+          checkWithdrawn(res.state, target.id);
+          if (res.state.auction && playerOf(res.state, res.state.activePlayerId).bankrupt) {
+            // Consentito solo ad asta aperta: il turno passa quando si chiude.
+          } else checkInvariants(res.state, theme, prevSeq, res.events);
+          state = res.state;
+          continue;
+        }
+        const { playerId, command, expectOk } = chooseBotCommand(state, theme, rnd);
+        const res = applyCommand(state, playerId, command, theme);
+        if (!res.ok) {
+          if (expectOk) throw new Error(`${command.type} in ${state.phase}: ${res.message}`);
+          continue;
+        }
+        if (!res.state.auction) checkInvariants(res.state, theme, prevSeq, res.events);
+        state = res.state;
+      }
+    }
+    expect(withdrawals).toBeGreaterThan(100);
+    expect([...phases].sort()).toEqual(
+      ['auction', 'awaiting_end_turn', 'awaiting_roll', 'pending_card', 'pending_debt', 'pending_purchase'],
+    );
+  }, 30_000);
 
   it('partite con seed e comandi identici producono stati identici', () => {
     const theme = makeTheme();
