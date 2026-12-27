@@ -200,6 +200,8 @@ export interface GameStoreState {
   createRoom(name: string, tokenId?: TokenId, settings?: Partial<RoomSettings>): Promise<void>;
   joinRoom(code: string, name?: string, tokenId?: TokenId): Promise<void>;
   leaveRoom(): void;
+  /** Esce e torna dove si è formato il gruppo: lobby del portale, oppure home del gioco. */
+  exitRoom(goHome: () => void): void;
   updateSettings(patch: Partial<RoomSettings>): void;
   chooseToken(tokenId: TokenId): void;
   setReady(ready: boolean): void;
@@ -257,6 +259,11 @@ let gameUpdateHandler: ((payload: GameUpdatePayload) => void) | null = null;
 /** Il lead registra qui il director (A8) per ricevere i game:update. */
 export function setGameUpdateHandler(fn: ((payload: GameUpdatePayload) => void) | null): void {
   gameUpdateHandler = fn;
+}
+
+/** Torna alla lobby del portale (la partita è una pagina a sé: serve una navigazione piena). */
+function openPortal(path: string, notice?: string): void {
+  window.location.assign(notice ? `${path}?avviso=${notice}` : path);
 }
 
 function applyError(ack: Ack<unknown> | undefined, fallbackMessage: string): void {
@@ -363,6 +370,7 @@ function installHandlers(): void {
       socket.emit('room:join', { code: room.code }, (res) => {
         if (!res.ok) {
           useGameStore.setState({ room: null, game: null });
+          if (res.redirect) openPortal(res.redirect);
         }
       });
     }
@@ -448,6 +456,8 @@ function installHandlers(): void {
 
   socket.on('room:kicked', (payload) => {
     rememberRoom(null);
+    const portal = useGameStore.getState().room?.portal;
+    if (portal) return openPortal(portal.returnPath, 'espulso');
     useGameStore.setState({
       ...resetLocalRoundState(),
       room: null,
@@ -459,6 +469,8 @@ function installHandlers(): void {
 
   socket.on('room:closed', (payload) => {
     rememberRoom(null);
+    const portal = useGameStore.getState().room?.portal;
+    if (portal) return openPortal(portal.returnPath, payload.code === 'MOVED' ? 'spostato' : 'chiusa');
     useGameStore.setState({
       ...resetLocalRoundState(),
       room: null,
@@ -603,11 +615,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const upper = code.trim().toUpperCase();
     await new Promise<void>((resolve) => {
       getSocket().emit('room:join', { code: upper, name, tokenId }, (res) => {
+        if (!res.ok && res.redirect) return openPortal(res.redirect);
         applyError(res, 'Impossibile entrare nella stanza.');
         if (res.ok) rememberRoom(res.data?.code ?? upper);
         resolve();
       });
     });
+  },
+
+  exitRoom(goHome) {
+    const portal = get().room?.portal;
+    get().leaveRoom();
+    if (portal) openPortal(portal.returnPath);
+    else goHome();
   },
 
   leaveRoom() {
@@ -680,6 +700,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   returnToLobby() {
+    const portal = get().room?.portal;
+    if (portal) return openPortal(portal.returnPath);
     getSocket().emit('room:returnToLobby', (res) =>
       applyError(res, 'Impossibile tornare alla lobby.'),
     );

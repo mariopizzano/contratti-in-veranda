@@ -41,6 +41,7 @@ import {
   OFFLINE_AUCTION_PASS_MS,
   offlineAuctionPassDue,
 } from './timers.js';
+import type { CreateMatchInput } from './portal.js';
 import { asRecord, describeError } from './util.js';
 import {
   INVALID_TOKEN_MESSAGE,
@@ -126,6 +127,17 @@ export interface RoomRecord {
    * Dato di runtime: viene azzerato al caricamento dopo un riavvio (tutti offline = stanza congelata).
    */
   offlineSince?: Record<PlayerId, number>;
+  /** Presente solo per le partite create dalla lobby del portale. */
+  portal?: PortalLink;
+}
+
+export interface PortalLink {
+  /** Chiave di idempotenza: un nuovo tentativo del portale ritrova la stessa partita. */
+  requestId: string;
+  /** Lobby sul portale, dove si torna a fine partita. */
+  returnPath: string;
+  /** Percorso pubblico del gioco (es. `/monopoly/`). */
+  gamePath: string;
 }
 
 export interface JoinRoomResult {
@@ -261,7 +273,10 @@ function reviveRoom(raw: unknown): RoomRecord | null {
         .slice(-MAX_EVENT_LOG)
     : [];
 
+  const portal = revivePortal(rec.portal);
+
   return {
+    ...(portal ? { portal } : {}),
     code,
     status,
     hostId,
@@ -277,6 +292,14 @@ function reviveRoom(raw: unknown): RoomRecord | null {
     finishedAt,
     offlineSince: {},
   };
+}
+
+function revivePortal(raw: unknown): PortalLink | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
+  const { requestId, returnPath, gamePath } = rec;
+  if (typeof requestId !== 'string' || typeof returnPath !== 'string' || typeof gamePath !== 'string') return null;
+  return { requestId, returnPath, gamePath };
 }
 
 /** Garantisce che `buildWithoutMonopoly` sia sempre presente (anche con validatori legacy). */
@@ -596,6 +619,7 @@ export class RoomManager {
       paused: room.paused,
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
+      ...(room.portal ? { portal: { returnPath: room.portal.returnPath } } : {}),
     };
   }
 
@@ -716,6 +740,7 @@ export class RoomManager {
       return ok({ room, player: existing, reconnected: true });
     }
 
+    if (room.portal) return fail('PORTAL_ROOM', 'A questa partita si accede dalla lobby.');
     if (room.status === 'playing') {
       return fail('ROOM_IN_PROGRESS', 'Partita in corso: solo i partecipanti possono rientrare.');
     }
@@ -774,8 +799,9 @@ export class RoomManager {
     if (index < 0) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
     const player = room.players[index]!;
 
-    if (room.status === 'playing') {
-      // In partita il posto viene mantenuto (disconnesso) per consentire il rientro.
+    if (room.status === 'playing' || room.portal) {
+      // In partita il posto viene mantenuto (disconnesso) per consentire il rientro; nelle partite
+      // del portale anche a fine partita, così il portale può sempre leggere il risultato.
       this.applyConnection(room, player, false);
       this.syncHost(room);
       this.touch(room);
@@ -1092,6 +1118,75 @@ export class RoomManager {
     return ok({ room, state: created.state, events: created.events });
   }
 
+  /** Crea una partita già avviata con il gruppo formato nella lobby del portale. */
+  createPortalMatch(input: CreateMatchInput): OpResult<{ room: RoomRecord }> {
+    for (const existing of this.rooms.values()) {
+      if (existing.portal?.requestId === input.requestId) return ok({ room: existing });
+    }
+
+    const settings = mergeRoomSettings(DEFAULT_ROOM_SETTINGS, {
+      ...input.options,
+      maxPlayers: input.players.length,
+    });
+    if (!settings.ok) return fail('INVALID_SETTINGS', settings.message);
+    const host = input.players.find((p) => p.id === input.hostId);
+    if (!host || host.bot) return fail('INVALID_INPUT', 'L\'host deve essere uno dei giocatori.');
+
+    const players: RoomPlayerRecord[] = [];
+    for (const [seat, raw] of input.players.entries()) {
+      const name = validateDisplayName(raw.name);
+      if (!name) return fail('INVALID_NAME', NAME_ERROR_MESSAGE);
+      if (players.some((p) => p.id === raw.id)) return fail('INVALID_INPUT', 'Giocatore ripetuto.');
+      if (players.some((p) => namesEqual(p.name, name))) return fail('NAME_TAKEN', NAME_TAKEN_MESSAGE);
+      const tokenId = raw.choices.tokenId ?? null;
+      if (tokenId && players.some((p) => p.tokenId === tokenId)) return fail('TOKEN_TAKEN', TOKEN_TAKEN_MESSAGE);
+      players.push({
+        id: raw.id,
+        name,
+        tokenId,
+        color: PLAYER_COLORS[seat]!,
+        seat,
+        isHost: raw.id === host.id,
+        ready: true,
+        connected: raw.bot,
+        isGuest: true,
+        ...(raw.bot ? { isBot: true } : {}),
+      });
+    }
+
+    const now = this.now();
+    const code = generateRoomCode((candidate) => this.rooms.has(candidate));
+    this.rooms.set(code, {
+      code,
+      status: 'lobby',
+      hostId: host.id,
+      originalHostId: host.id,
+      settings: ensureRoomSettings(settings.settings),
+      players,
+      game: null,
+      paused: false,
+      createdAt: now,
+      updatedAt: now,
+      eventLog: [],
+      matchRecorded: false,
+      finishedAt: null,
+      offlineSince: {},
+      portal: { requestId: input.requestId, returnPath: input.returnPath, gamePath: input.gamePath },
+    });
+    const started = this.startGame(code, host.id);
+    if (!started.ok) {
+      this.deleteRoom(code);
+      return started;
+    }
+    return ok({ room: started.value.room });
+  }
+
+  /** Elimina la stanza; i socket vanno avvisati da chi chiama. */
+  closeRoom(code: string): void {
+    const room = this.get(code);
+    if (room) this.deleteRoom(room.code);
+  }
+
   applyGameCommand(
     code: string,
     playerId: PlayerId,
@@ -1336,6 +1431,7 @@ export class RoomManager {
     const room = this.get(code);
     if (!room) return fail('ROOM_NOT_FOUND', 'Stanza non trovata.');
     if (!this.isMember(room, actorId)) return fail('NOT_IN_ROOM', 'Non sei in questa stanza.');
+    if (room.portal) return fail('PORTAL_ROOM', 'La prossima partita si prepara nella lobby.');
     if (room.status !== 'finished') return fail('NOT_FINISHED', 'Si può tornare in lobby solo a partita finita.');
 
     const restoredHost = room.players.some((p) => p.id === room.originalHostId)

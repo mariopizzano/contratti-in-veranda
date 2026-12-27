@@ -19,6 +19,8 @@ export interface ServerConfig {
   /** Directory della build web (null = file statici disabilitati). */
   webDist: string | null;
   sessionSecret: string;
+  /** Segreto condiviso con la lobby del portale (null = integrazione spenta). */
+  portalSecret: string | null;
   publicUrl: string;
   authDevMode: boolean;
   trustProxy: boolean;
@@ -74,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     dataDir: resolvePath(env.DATA_DIR, DEFAULT_DATA_DIR),
     webDist: hasWebDistEnv || fs.existsSync(webDistResolved) ? webDistResolved : null,
     sessionSecret: env.SESSION_SECRET?.trim() || DEFAULT_SESSION_SECRET,
+    portalSecret: env.PORTAL_SECRET?.trim() || null,
     publicUrl:
       env.PUBLIC_URL?.trim() || (isProduction ? DEFAULT_PUBLIC_URL_PROD : DEFAULT_PUBLIC_URL_DEV),
     authDevMode: parseBool(env.AUTH_DEV_MODE, !isProduction),

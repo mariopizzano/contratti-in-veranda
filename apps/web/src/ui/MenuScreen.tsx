@@ -177,7 +177,7 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const setReactionsOn = useGameStore((s) => s.setReactionsOn);
   const setReducedMotion = useGameStore((s) => s.setReducedMotion);
   const setPaused = useGameStore((s) => s.setPaused);
-  const leaveRoom = useGameStore((s) => s.leaveRoom);
+  const exitRoom = useGameStore((s) => s.exitRoom);
 
   const withdraw = useGameStore((s) => s.withdraw);
 
@@ -205,10 +205,7 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  const handleExit = useCallback(() => {
-    leaveRoom();
-    navigate('/');
-  }, [leaveRoom, navigate]);
+  const handleExit = useCallback(() => exitRoom(() => navigate('/')), [exitRoom, navigate]);
 
   const handleResign = async () => {
     setResigning(true);
@@ -610,8 +607,8 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
           >
             <div className="menu-exit">
               <p className="menu-exit__text">
-                In partita il tuo posto resta prenotato: potrai rientrare con il codice stanza
-                {room ? ` ${room.code}` : ''}.
+                In partita il tuo posto resta prenotato: potrai rientrare{' '}
+                {room?.portal ? 'dalla lobby' : `con il codice stanza${room ? ` ${room.code}` : ''}`}.
               </p>
               {!confirmExit ? (
                 <button
@@ -623,7 +620,7 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
                 </button>
               ) : (
                 <div className="menu-exit-confirm" role="group" aria-label="Conferma uscita dalla partita">
-                  <p className="menu-exit-confirm__text">Vuoi tornare alla schermata iniziale?</p>
+                  <p className="menu-exit-confirm__text">Vuoi tornare {room?.portal ? 'alla lobby' : 'alla schermata iniziale'}?</p>
                   <div className="menu-exit-confirm__actions">
                     <button type="button" className="btn btn-accent" onClick={handleExit}>
                       <LogOut size={16} aria-hidden="true" /> Esci dalla partita

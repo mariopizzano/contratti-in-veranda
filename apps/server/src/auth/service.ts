@@ -181,7 +181,7 @@ export class AccountService {
 
   /* ------------------------------ magic link ---------------------------- */
 
-  async requestMagicLink(rawEmail: unknown, ip: string): Promise<MagicLinkResult> {
+  async requestMagicLink(rawEmail: unknown, ip: string, next: string | null = null): Promise<MagicLinkResult> {
     if (!this.enabled) throw new AccountsDisabledError();
     const email = normalizeEmail(rawEmail);
     if (!email) return { ok: false, code: 'invalid_email' };
@@ -203,7 +203,7 @@ export class AccountService {
 
     const token = generateToken();
     await this.store.insertMagicLink(hashToken(token), email, magicLinkExpiry(now));
-    const link = buildMagicLinkUrl(this.publicUrl, token);
+    const link = buildMagicLinkUrl(this.publicUrl, token, next);
 
     if (!sender) {
       // Sviluppo: nessun SMTP, il link viene restituito direttamente.

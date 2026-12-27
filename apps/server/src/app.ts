@@ -17,6 +17,7 @@ import {
   normalizeRoomCode,
   validateDisplayName,
 } from './names.js';
+import { MIN_PORTAL_SECRET_LENGTH, registerPortalRoutes } from './portal.js';
 import { RoomManager } from './rooms.js';
 import { SESSION_COOKIE, SessionService, toSessionInfo } from './session.js';
 import { attachSockets, type AttachedSockets, type GameIOServer } from './sockets.js';
@@ -200,6 +201,12 @@ export async function buildServer(overrides: ServerConfigOverrides = {}): Promis
     logger: app.log,
   });
   sockets.syncAllTimers();
+
+  if (config.portalSecret && config.portalSecret.length < MIN_PORTAL_SECRET_LENGTH) {
+    app.log.error(`PORTAL_SECRET troppo corta (minimo ${MIN_PORTAL_SECRET_LENGTH} caratteri): lobby del portale spenta`);
+  } else if (config.portalSecret) {
+    registerPortalRoutes(app, { secret: config.portalSecret, rooms, sessions, sockets, now: config.now });
+  }
 
   /* ----------------------- strumenti host (DEBUG_DICE) -------------------- */
   // Comandi amministrativi locali/disponibili con DEBUG_DICE=true: accettati dall'host

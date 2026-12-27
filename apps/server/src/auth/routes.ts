@@ -9,7 +9,7 @@ import {
   AccountsUnavailableError,
   type AccountsRepository,
 } from '../db/types.js';
-import { ACCOUNT_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from '../db/pure.js';
+import { ACCOUNT_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS, parseLoginNext } from '../db/pure.js';
 import {
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_COOKIE_PATH,
@@ -176,7 +176,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!service.enabled) return sendAccountsDisabled(reply);
     try {
       const body = asRecord(request.body);
-      const result = await service.requestMagicLink(body?.email, request.ip);
+      const result = await service.requestMagicLink(body?.email, request.ip, parseLoginNext(body?.next));
       if (!result.ok) {
         switch (result.code) {
           case 'invalid_email':
@@ -220,12 +220,14 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!service.enabled) return sendAccountsDisabled(reply);
     const json = wantsJson(request);
     const base = service.publicUrl;
+    const query = asRecord(request.query) ?? {};
+    const next = parseLoginNext(query.next);
+    const landing = (params: string): string => (next ? `${next}?${params}` : `${base}/account?${params}`);
     const fail = (code: string, message: string): FastifyReply =>
       json
         ? reply.code(400).send({ ok: false, code, message })
-        : reply.redirect(`${base}/account?error=${encodeURIComponent(code)}`, 302);
+        : reply.redirect(landing(`error=${encodeURIComponent(code)}`), 302);
 
-    const query = asRecord(request.query) ?? {};
     const token = typeof query.token === 'string' ? query.token.trim() : '';
     if (!token) return fail('invalid_token', 'Link di accesso mancante o non valido.');
 
@@ -238,7 +240,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
         return fail('invalid_token', 'Link di accesso non valido o scaduto. Richiedine uno nuovo.');
       }
       reply.setCookie(ACCOUNT_COOKIE, result.sessionToken, accountCookieOptions(deps.sessions));
-      return reply.redirect(`${base}/account?linked=1`, 302);
+      return reply.redirect(landing('linked=1'), 302);
     } catch (err) {
       return sendServiceError(reply, request.log, err);
     }
