@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { DEFAULT_ROOM_SETTINGS, PLAYER_COLORS, TOKEN_IDS, type RoomSettings } from '@monopoly/protocol';
 import { getTheme } from '@monopoly/themes';
 import { getActiveAccountService } from './auth/service.js';
+import { anyHumanConnected } from './bots.js';
 import { NAME_ERROR_MESSAGE } from './names.js';
 import type { RoomManager, RoomRecord } from './rooms.js';
 import { SESSION_COOKIE, type SessionService } from './session.js';
@@ -268,6 +269,8 @@ function matchStatus(room: RoomRecord) {
     /** Chi può ancora entrare con un biglietto (gli espulsi non ci sono più). */
     playerIds: room.players.filter((p) => !p.isBot).map((p) => p.id),
     winnerId: room.status === 'finished' ? winnerId : null,
+    /** Da quando non c'è nessuno al tavolo (ms): senza persone la stanza è congelata e `updatedAt` non avanza. */
+    idleSince: room.status === 'playing' && !anyHumanConnected(room) ? room.updatedAt : null,
   };
 }
 

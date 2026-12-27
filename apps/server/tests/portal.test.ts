@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_ROOM_SETTINGS, type RoomState } from '@monopoly/protocol';
 import { buildManifest, PORTAL_GAME_ID, readTicket, signTicket, type PortalTicket } from '../src/portal.js';
+import { PORTAL_INACTIVE_TTL_MS } from '../src/rooms.js';
 import {
   closeClient,
   collectEvents,
@@ -183,6 +184,35 @@ describe('lobby del portale', () => {
       winnerId: ANNA,
       playerIds: [ANNA, BRUNO],
     });
+    await server.close();
+    server = undefined;
+    removeDir(dataDir);
+  });
+
+  it('dice al portale da quando non c’è nessuno, anche dopo un riavvio, e non la elimina prima di lui', async () => {
+    const dataDir = makeTempDir();
+    let now = Date.now();
+    const options = { portalSecret: SECRET, dataDir, now: () => now };
+    server = await startTestServer(options);
+    const id = await create();
+    const idleSince = async () => (await call('GET', `/api/portal/matches/${id}`)).json.idleSince;
+    const anna = await enter(id, ANNA);
+    await emitAck(anna, 'room:join', { code: id });
+    expect(await idleSince()).toBeNull();
+
+    now += 60_000;
+    const left = now;
+    await emitAck(anna, 'room:leave');
+    now += 60_000;
+    expect(await idleSince()).toBe(left);
+    await server.close();
+    server = await startTestServer(options);
+    expect(await idleSince()).toBe(left);
+
+    now = left + PORTAL_INACTIVE_TTL_MS - 1;
+    expect(server.server.rooms.cleanup()).toEqual([]);
+    now += 1;
+    expect(server.server.rooms.cleanup()).toEqual([id]);
     await server.close();
     server = undefined;
     removeDir(dataDir);
