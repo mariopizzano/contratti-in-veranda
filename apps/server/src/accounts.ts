@@ -102,8 +102,10 @@ export async function tryRegisterAccounts(server: BuiltServer): Promise<boolean>
 
   if (bindings.recordMatch) setMatchRecorder(bindings.recordMatch);
   if (bindings.resolveAccountInfo) {
-    const resolver: AccountInfoResolver = (request: FastifyRequest): AccountInfo | null | Promise<AccountInfo | null> =>
-      bindings.resolveAccountInfo!(request);
+    const resolver: AccountInfoResolver = (
+      request: FastifyRequest,
+      guestUid?: string,
+    ): AccountInfo | null | Promise<AccountInfo | null> => bindings.resolveAccountInfo!(request, guestUid);
     setAccountInfoResolver(resolver);
   }
   if (!bindings.registerAccountRoutes) return false;

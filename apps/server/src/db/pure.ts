@@ -140,14 +140,8 @@ export function normalizePublicUrl(publicUrl: string): string {
 }
 
 /** Link completo di verifica magic link: `${PUBLIC_URL}/api/auth/magic-link/verify?token=...`. */
-export function buildMagicLinkUrl(publicUrl: string, token: string, next: string | null = null): string {
-  const url = `${normalizePublicUrl(publicUrl)}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
-  return next ? `${url}&next=${encodeURIComponent(next)}` : url;
-}
-
-/** Pagina del portale a cui tornare dopo l'accesso: solo la home o una lobby, mai altri siti. */
-export function parseLoginNext(raw: unknown): string | null {
-  return typeof raw === 'string' && /^\/(?:r\/[A-Z0-9]{6})?$/.test(raw) ? raw : null;
+export function buildMagicLinkUrl(publicUrl: string, token: string): string {
+  return `${normalizePublicUrl(publicUrl)}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
 }
 
 /* -------------------------------------------------------------------------- */

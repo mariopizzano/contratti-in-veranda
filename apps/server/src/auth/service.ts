@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 import type { AccountInfo, AccountStats, MatchSummary } from '@monopoly/protocol';
-import type { ServerConfig } from '../config.js';
+import { activePortalSecret, type ServerConfig } from '../config.js';
 import { describeError } from '../util.js';
 import { AccountStore } from '../db/store.js';
 import {
@@ -23,6 +23,7 @@ import {
 } from '../db/types.js';
 import { parseCookieHeader } from '../session.js';
 import { createSmtpSender, readSmtpConfig, type EmailSender } from './email.js';
+import { PortalAccounts } from './portalAccounts.js';
 import {
   GOOGLE_TOKEN_ENDPOINT,
   GOOGLE_USERINFO_ENDPOINT,
@@ -94,6 +95,8 @@ export function readAccountCookie(request: {
  */
 export class AccountService {
   readonly store: AccountsRepository;
+  /** Presente quando gli account stanno nel portale: qui non se ne creano e non si aprono sessioni. */
+  readonly portal: PortalAccounts | null;
   private readonly config: ServerConfig;
   private readonly environment: NodeJS.ProcessEnv;
   private readonly log: StoreLogger;
@@ -115,6 +118,8 @@ export class AccountService {
       throw new Error('AccountService: fetch non disponibile in questo runtime');
     }
     this.fetchImpl = fetchImpl;
+    const secret = activePortalSecret(options.config);
+    this.portal = secret ? new PortalAccounts({ origin: options.config.portalOrigin, secret, fetchImpl }) : null;
     this.limiter =
       options.limiter ?? new SlidingWindowRateLimiter(MAGIC_LINK_RATE_LIMIT, MAGIC_LINK_RATE_WINDOW_MS);
     this.store =
@@ -140,7 +145,7 @@ export class AccountService {
   }
 
   get googleConfig(): GoogleConfig | null {
-    return readGoogleConfig(this.environment);
+    return this.portal ? null : readGoogleConfig(this.environment);
   }
 
   get googleConfigured(): boolean {
@@ -181,7 +186,7 @@ export class AccountService {
 
   /* ------------------------------ magic link ---------------------------- */
 
-  async requestMagicLink(rawEmail: unknown, ip: string, next: string | null = null): Promise<MagicLinkResult> {
+  async requestMagicLink(rawEmail: unknown, ip: string): Promise<MagicLinkResult> {
     if (!this.enabled) throw new AccountsDisabledError();
     const email = normalizeEmail(rawEmail);
     if (!email) return { ok: false, code: 'invalid_email' };
@@ -203,7 +208,7 @@ export class AccountService {
 
     const token = generateToken();
     await this.store.insertMagicLink(hashToken(token), email, magicLinkExpiry(now));
-    const link = buildMagicLinkUrl(this.publicUrl, token, next);
+    const link = buildMagicLinkUrl(this.publicUrl, token);
 
     if (!sender) {
       // Sviluppo: nessun SMTP, il link viene restituito direttamente.
@@ -367,6 +372,7 @@ export class AccountService {
   /** Risolve il cookie account in `AccountInfo`; null se token assente/scaduto/non valido. */
   async resolveAccountFromToken(token: string | null | undefined): Promise<AccountInfo | null> {
     if (!token || !this.enabled) return null;
+    if (this.portal) return this.portal.find(token);
     const row = await this.store.findAccountBySession(hashToken(token), this.now());
     return row ? toAccountInfo(row) : null;
   }
@@ -409,17 +415,23 @@ export function getActiveAccountService(): AccountService | null {
  * Hook A5 (`resolveAccountInfo`): risolve l'account dal cookie `mono_account`.
  * Non lancia mai: se il DB non è raggiungibile risponde null (la sessione ospite resta valida).
  */
-export async function resolveAccountInfo(request: FastifyRequest): Promise<AccountInfo | null> {
+export async function resolveAccountInfo(request: FastifyRequest, guestUid?: string): Promise<AccountInfo | null> {
   const service = activeService;
   if (!service || !service.enabled) return null;
   const token = readAccountCookie(request);
   if (!token) return null;
+  let account: AccountInfo | null;
   try {
-    return await service.resolveAccountFromToken(token);
+    account = await service.resolveAccountFromToken(token);
   } catch {
     // Lo store ha già loggato il warning; /api/me continua a funzionare in modalità ospite.
     return null;
   }
+  if (account && service.portal && guestUid) {
+    // L'accesso avviene nel portale: le partite di questa sessione si collegano appena la si vede.
+    await service.store.linkGuest(guestUid, account.id).catch(() => undefined);
+  }
+  return account;
 }
 
 /**

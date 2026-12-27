@@ -7,12 +7,14 @@ import {
   computeWinRate,
   sanitizeMatchSummary,
   summaryFromPlayerRows,
+  toMillis,
 } from './pure.js';
 import {
   AccountsDisabledError,
   AccountsUnavailableError,
   type AccountRow,
   type AccountStoreOptions,
+  type AccountsExport,
   type AccountsRepository,
   type GoogleAccountInput,
   type GoogleProfileUpdate,
@@ -279,6 +281,38 @@ export class AccountStore implements AccountsRepository {
          ON CONFLICT (uid) DO UPDATE SET account_id = EXCLUDED.account_id, linked_at = now()`,
         [uid, accountId],
       );
+    });
+  }
+
+  /** Account e sessioni ancora valide, in sola lettura. */
+  async exportAccounts(nowMs: number): Promise<AccountsExport> {
+    return this.run(async (db) => {
+      const accounts = await db.query<Record<string, unknown>>(`SELECT ${ACCOUNT_COLUMNS} FROM accounts ORDER BY created_at`);
+      const sessions = await db.query<{ token_hash: string; account_id: string; expires_at: Date }>(
+        `SELECT token_hash, account_id, expires_at FROM auth_sessions WHERE expires_at > $1`,
+        [new Date(nowMs)],
+      );
+      return {
+        accounts: accounts.rows.map((row) => {
+          const account = rowToAccount(row);
+          // Meglio nessuna copia che una copia con un account in meno.
+          if (!account) throw new Error('exportAccounts: riga account non valida');
+          return {
+            id: account.id,
+            email: account.email,
+            displayName: account.display_name,
+            avatarUrl: account.avatar_url,
+            googleSub: account.google_sub,
+            provider: account.provider,
+            createdAt: toMillis(account.created_at),
+          };
+        }),
+        sessions: sessions.rows.map((row) => ({
+          tokenHash: row.token_hash,
+          accountId: row.account_id,
+          expiresAt: toMillis(row.expires_at),
+        })),
+      };
     });
   }
 

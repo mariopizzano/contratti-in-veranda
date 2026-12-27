@@ -20,6 +20,12 @@ export function describeError(err: unknown): { name?: string; message?: string; 
   return {};
 }
 
+/** True se la connessione arriva dalla stessa macchina (indirizzo reale, non X-Forwarded-For). */
+export function isLoopback(request: { socket: { remoteAddress?: string } }): boolean {
+  const remote = request.socket.remoteAddress ?? '';
+  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+}
+
 /** Restituisce l'oggetto come record semplice, oppure null se non è un oggetto "plain". */
 export function asRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;

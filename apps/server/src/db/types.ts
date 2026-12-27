@@ -108,6 +108,20 @@ export interface GoogleProfileUpdate {
   avatarUrl: string | null;
 }
 
+/** Copia degli account per il portale; date in millisecondi, token solo come hash. */
+export interface AccountsExport {
+  accounts: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    googleSub: string | null;
+    provider: string;
+    createdAt: number;
+  }[];
+  sessions: { tokenHash: string; accountId: string; expiresAt: number }[];
+}
+
 /**
  * Operazioni persistenti usate dal servizio account.
  * Implementata da `AccountStore` (PostgreSQL) e, nei test, da un fake in memoria.
@@ -126,6 +140,7 @@ export interface AccountsRepository {
   upsertGoogleAccount(input: GoogleAccountInput): Promise<AccountRow>;
   updateGoogleProfile(accountId: string, profile: GoogleProfileUpdate): Promise<AccountRow | null>;
   linkGuest(uid: string, accountId: string): Promise<void>;
+  exportAccounts(nowMs: number): Promise<AccountsExport>;
   recordMatch(summary: MatchSummary): Promise<boolean>;
   getAccountStats(accountId: string): Promise<AccountStats>;
 }

@@ -8,17 +8,16 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { DEFAULT_ROOM_SETTINGS, PLAYER_COLORS, TOKEN_IDS, type RoomSettings } from '@monopoly/protocol';
 import { getTheme } from '@monopoly/themes';
-import { getActiveAccountService, readAccountCookie } from './auth/service.js';
+import { getActiveAccountService } from './auth/service.js';
 import { NAME_ERROR_MESSAGE } from './names.js';
 import type { RoomManager, RoomRecord } from './rooms.js';
 import { SESSION_COOKIE, type SessionService } from './session.js';
 import type { AttachedSockets } from './sockets.js';
-import { describeError } from './util.js';
+import { describeError, isLoopback } from './util.js';
 import { formatZodError } from './validation.js';
 
 export const PORTAL_GAME_ID = 'monopoly-3d';
 export const PORTAL_CONTRACT_VERSION = 1;
-export const MIN_PORTAL_SECRET_LENGTH = 32;
 
 /* -------------------------------------------------------------------------- */
 /*                                  Manifest                                  */
@@ -229,7 +228,7 @@ export function readTicket(secret: string, raw: unknown): PortalTicket | null {
 /* -------------------------------------------------------------------------- */
 
 /** Percorso interno allo stesso sito (mai `//host` o URL assoluti). */
-const localPath = z.string().max(128).regex(/^\/(?:[\w-]+\/?)*$/, 'percorso non valido');
+const localPath = z.string().max(128).regex(/^\/(?:[\w-]+\/)*[\w-]*$/, 'percorso non valido');
 
 const createMatchSchema = z.object({
   requestId: z.string().min(8).max(64),
@@ -294,17 +293,20 @@ export function registerPortalRoutes(app: FastifyInstance, deps: PortalDeps): vo
 
   app.get('/api/portal/manifest', async () => buildManifest());
 
-  /** Chi è collegato: il portale inoltra il cookie account del browser. */
-  app.get('/api/portal/identity', async (request, reply) => {
+  /**
+   * Account e sessioni creati prima che il portale li gestisse: li copia una volta sola.
+   * Contiene email, quindi oltre al segreto serve chiamare dalla stessa macchina, non dal gateway.
+   */
+  app.get('/api/portal/accounts', async (request, reply) => {
+    if (!isLoopback(request)) return notFound(reply);
     if (!authorize(request, reply)) return reply;
     const service = getActiveAccountService();
-    if (!service?.enabled) return reply.send({ ok: true, loginEnabled: false, account: null });
     try {
-      const account = await service.resolveAccountFromToken(readAccountCookie(request));
-      return await reply.send({ ok: true, loginEnabled: true, account });
+      // Un elenco vuoto farebbe ripartire tutti da zero: senza database si risponde con un errore.
+      if (!service?.enabled) throw new Error('DATABASE_URL non configurato');
+      return await reply.send({ ok: true, ...(await service.store.exportAccounts(now())) });
     } catch (err) {
-      // Diverso da "non collegato": il portale non deve scambiare un guasto per un logout.
-      request.log.warn({ err: describeError(err) }, 'Identità per il portale non disponibile');
+      request.log.warn({ err: describeError(err) }, 'Account per il portale non disponibili');
       return reply.code(503).send({ ok: false, code: 'accounts_unavailable', message: 'Account non disponibili.' });
     }
   });

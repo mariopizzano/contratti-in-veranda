@@ -13,6 +13,7 @@ export type MatchRecorder = (summary: MatchSummary) => void | Promise<void>;
 /** Risolve le informazioni account per la sessione HTTP corrente (usato da GET /api/me). */
 export type AccountInfoResolver = (
   request: FastifyRequest,
+  guestUid?: string,
 ) => AccountInfo | null | Promise<AccountInfo | null>;
 
 let matchRecorder: MatchRecorder | null = null;
@@ -60,8 +61,8 @@ export function recordMatchSummary(summary: MatchSummary, log?: HookLogger): voi
 }
 
 /** Interroga il risolutore account, se registrato. */
-export async function resolveAccountInfo(request: FastifyRequest): Promise<AccountInfo | null> {
+export async function resolveAccountInfo(request: FastifyRequest, guestUid?: string): Promise<AccountInfo | null> {
   const resolver = accountInfoResolver;
   if (!resolver) return null;
-  return (await resolver(request)) ?? null;
+  return (await resolver(request, guestUid)) ?? null;
 }

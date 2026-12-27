@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_ROOM_SETTINGS, type RoomState } from '@monopoly/protocol';
 import { buildManifest, PORTAL_GAME_ID, readTicket, signTicket, type PortalTicket } from '../src/portal.js';
-import { parseLoginNext } from '../src/db/pure.js';
 import {
   closeClient,
   collectEvents,
@@ -88,8 +87,7 @@ describe('lobby del portale', () => {
   it('richiede il segreto per le chiamate del portale', async () => {
     server = await startTestServer({ portalSecret: SECRET });
     expect((await call('POST', '/api/portal/matches', input(), 'sbagliato')).status).toBe(401);
-    expect((await call('GET', '/api/portal/identity', undefined, '')).status).toBe(401);
-    expect((await call('GET', '/api/portal/identity')).json).toEqual({ ok: true, loginEnabled: false, account: null });
+    expect((await call('GET', '/api/portal/accounts', undefined, '')).status).toBe(401);
   });
 
   it('crea la partita già avviata e una nuova richiesta uguale ritrova la stessa', async () => {
@@ -203,13 +201,5 @@ describe('lobby del portale', () => {
     const own = await emitAck<{ code: string }>(anna, 'room:create', { name: 'Anna' });
     if (!own.ok) throw new Error(own.message);
     expect((await call('DELETE', `/api/portal/matches/${own.data.code}`)).status).toBe(404);
-  });
-
-  it('dopo l’accesso torna solo alla home o a una lobby del portale', () => {
-    expect(parseLoginNext('/r/ABC234')).toBe('/r/ABC234');
-    expect(parseLoginNext('/')).toBe('/');
-    for (const bad of ['//evil.example', 'https://evil.example', '/r/ABC234/../x', '/monopoly', undefined]) {
-      expect(parseLoginNext(bad)).toBeNull();
-    }
   });
 });
