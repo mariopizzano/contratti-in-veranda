@@ -12,7 +12,7 @@ servizio del portale. Codice: `apps/server/src/portal.ts`. La descrizione genera
 | `GET /api/portal/manifest` | chiunque | numero di giocatori, impostazioni, pedine e colori: il portale ne ricava il modulo |
 | `GET /api/portal/accounts` | portale, solo dalla stessa macchina | account e sessioni valide (hash) da copiare una volta; 503 se il database non risponde |
 | `POST /api/portal/matches` | portale | crea e avvia la partita; con lo stesso `requestId` restituisce quella già creata |
-| `GET /api/portal/matches/:id` | portale | `playing` o `finished`, vincitore, giocatori che possono ancora entrare |
+| `GET /api/portal/matches/:id` | portale | `playing` o `finished`, vincitore, giocatori che possono ancora entrare, da quando non c'è nessuno (`idleSince`) |
 | `DELETE /api/portal/matches/:id` | portale | chiude la partita e rimanda tutti alla lobby |
 | `GET /api/portal/enter?t=…` | browser | scambia il biglietto firmato (60 s) con la sessione `mono_sid` e apre la partita |
 
@@ -23,6 +23,8 @@ Le chiamate del portale portano `Authorization: Bearer <PORTAL_SECRET>`.
 - `RoomState.portal.returnPath` è presente: uscita, espulsione, chiusura e fine partita riportano lì.
 - Chi non ha un posto non può entrare: `room:join` risponde `PORTAL_ROOM` con `redirect` alla lobby.
 - Un secondo dispositivo dello stesso giocatore prende il posto del primo, che riceve `room:closed` con `MOVED`.
+- Se escono tutti la partita si congela. Il portale la mostra "in sospeso" e la chiude dopo 14 giorni; qui resta un limite
+  di sicurezza di 30 giorni (`PORTAL_INACTIVE_TTL_MS`).
 - Finita la partita i giocatori restano nella stanza, così il portale può sempre leggere il risultato.
 
 ## Account

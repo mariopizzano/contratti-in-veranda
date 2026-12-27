@@ -62,6 +62,11 @@ export const SNAPSHOT_EVENT_COUNT = 25;
 export const LOBBY_EMPTY_TTL_MS = 30 * 60_000;
 /** Stanze finite o inattive: vengono rimosse dopo 7 giorni. */
 export const INACTIVE_TTL_MS = 7 * 24 * 60 * 60_000;
+/**
+ * Le partite del portale ferme le chiude il portale (dopo 14 giorni), che così può spiegarlo nella lobby.
+ * Questo limite più lungo toglie solo quelle che il portale non segue più.
+ */
+export const PORTAL_INACTIVE_TTL_MS = 30 * 24 * 60 * 60_000;
 
 export const NAME_TAKEN_MESSAGE = 'Nome già in uso nella stanza.';
 export const TOKEN_TAKEN_MESSAGE = 'Pedina già scelta da un altro giocatore.';
@@ -424,7 +429,7 @@ export class RoomManager {
       if (room.status === 'lobby' && !anyHumanConnected(room) && inactiveFor >= LOBBY_EMPTY_TTL_MS) {
         expired = true;
       }
-      if (!expired && inactiveFor >= INACTIVE_TTL_MS) expired = true;
+      if (!expired && inactiveFor >= (room.portal ? PORTAL_INACTIVE_TTL_MS : INACTIVE_TTL_MS)) expired = true;
       if (expired) {
         this.rooms.delete(room.code);
         this.deleteRow(room.code);
