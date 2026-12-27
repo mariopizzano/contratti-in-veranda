@@ -9,7 +9,8 @@ import { DECK_YAW, deckSpot, READING_CARD_ASPECT, READING_CARD_HEIGHT } from './
 import type { QualityLevel } from './quality';
 import { QUALITY_SETTINGS } from './quality';
 import { cardBackCanvasFor, createCanvas2D, createGlowTexture, getReadingBackdropTexture, textureFromCanvas } from './materials';
-import type { CardHandle, DeedHandle, DeckHandle } from './types';
+import { contrastText } from '../ui/theme';
+import type { CardHandle, DeedBuyer, DeedHandle, DeckHandle } from './types';
 
 function useCanvasTexture(factory: () => HTMLCanvasElement, anisotropy: number, deps: unknown[]): THREE.CanvasTexture | null {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,34 +208,47 @@ function CardPresenter({ controller }: { controller: StageController }): JSX.Ele
 const DEED_W = READING_CARD_HEIGHT * READING_CARD_ASPECT;
 const DEED_H = READING_CARD_HEIGHT;
 
-/** Timbro "Acquistato!" sul contratto spostato di lato. */
-function createBoughtStampTexture(): THREE.CanvasTexture | null {
-  const { canvas, ctx } = createCanvas2D(768, 192);
-  if (!ctx) return null;
+const STAMP_W = 768;
+const STAMP_H = 320;
+
+/** Timbro sul contratto spostato di lato: "Acquistato! da te", o il nome di chi l'ha preso nel suo colore. */
+function drawBoughtStamp(ctx: CanvasRenderingContext2D, buyer: DeedBuyer): void {
+  const fill = buyer.mine ? '#0f7a52' : buyer.color;
+  ctx.clearRect(0, 0, STAMP_W, STAMP_H);
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.roundRect(4, 4, 760, 184, 44);
+  ctx.roundRect(4, 4, STAMP_W - 8, STAMP_H - 8, 48);
   ctx.fill();
-  ctx.fillStyle = '#0f7a52';
+  ctx.fillStyle = fill;
   ctx.beginPath();
-  ctx.roundRect(16, 16, 736, 160, 34);
+  ctx.roundRect(16, 16, STAMP_W - 32, STAMP_H - 32, 38);
   ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 118px Inter, system-ui, sans-serif';
+  ctx.fillStyle = contrastText(fill);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Acquistato!', 384, 102, 690);
-  return textureFromCanvas(canvas, 4);
+  ctx.font = '700 88px Inter, system-ui, sans-serif';
+  ctx.fillText('Acquistato!', STAMP_W / 2, 92, 690);
+  ctx.font = '800 136px Inter, system-ui, sans-serif';
+  // Un nome lungo si accorcia: rimpicciolito non si leggerebbe sul telefono.
+  let who = buyer.mine ? 'da te' : `da ${buyer.name || 'altri'}`;
+  if (ctx.measureText(who).width > 860) {
+    while (ctx.measureText(`${who}…`).width > 860) who = who.slice(0, -1);
+    who = `${who.trimEnd()}…`;
+  }
+  ctx.fillText(who, STAMP_W / 2, 218, 690);
 }
 
 function DeedCard({ controller }: { controller: StageController }): JSX.Element {
   const groupRef = useRef<THREE.Group>(null);
   const stampRef = useRef<THREE.Mesh>(null);
+  const stampedFor = useRef<DeedBuyer | null>(null);
   const resources = useMemo(() => {
     const backdropTex = getReadingBackdropTexture();
-    const stampTex = createBoughtStampTexture();
+    const { canvas: stampCanvas, ctx: stampCtx } = createCanvas2D(STAMP_W, STAMP_H);
+    const stampTex = stampCtx ? textureFromCanvas(stampCanvas, 4) : null;
     return {
-      stampGeo: new THREE.PlaneGeometry(DEED_W * 1.2, DEED_W * 0.3),
+      stampGeo: new THREE.PlaneGeometry(DEED_W * 1.2, (DEED_W * 1.2 * STAMP_H) / STAMP_W),
+      stampCtx,
       stampTex,
       stampMat: new THREE.MeshBasicMaterial({
         map: stampTex ?? undefined,
@@ -311,6 +325,12 @@ function DeedCard({ controller }: { controller: StageController }): JSX.Element 
     resources.backdropMat.opacity = 0.8 * st.alpha * Math.max(0, 1 - st.side);
     const stamp = stampRef.current;
     if (stamp) {
+      const buyer = controller.deedBuyer;
+      if (buyer && buyer !== stampedFor.current && resources.stampCtx && resources.stampTex) {
+        stampedFor.current = buyer;
+        drawBoughtStamp(resources.stampCtx, buyer);
+        resources.stampTex.needsUpdate = true;
+      }
       stamp.visible = st.stamp > 0;
       stamp.scale.setScalar(1.6 - 0.6 * st.stamp);
       resources.stampMat.opacity = Math.min(1, st.stamp) * st.alpha;

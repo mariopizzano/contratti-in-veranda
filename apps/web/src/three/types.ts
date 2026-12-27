@@ -101,6 +101,13 @@ export interface DeedState {
   stamp: number;
 }
 
+/** Chi ha comprato il contratto mostrato: il timbro lo dice a tutti. */
+export interface DeedBuyer {
+  mine: boolean;
+  name: string;
+  color: string;
+}
+
 export interface MoneyNoteHandle {
   mesh: THREE.Mesh;
   mat: THREE.MeshBasicMaterial;

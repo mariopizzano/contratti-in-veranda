@@ -387,6 +387,16 @@ describe('reading slot (card / deed)', () => {
     }
   });
 
+  it('il timbro sa se il contratto l’ho comprato io o un altro', async () => {
+    const { controller } = makeController();
+    controller.attachDeed(makeDeedHandle());
+    controller.setMyId('p1');
+    await controller.showDeed(5, 'p1');
+    expect(controller.deedBuyer?.mine).toBe(true);
+    await controller.showDeed(5, 'p2');
+    expect(controller.deedBuyer?.mine).toBe(false);
+  });
+
   it('presentCard and openDeed are mutually exclusive in the slot', async () => {
     const { controller, theme } = makeController();
     const card = makeCardHandle();
