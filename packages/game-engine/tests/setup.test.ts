@@ -571,9 +571,9 @@ describe('netWorth', () => {
     setCash(state, P1, 100);
     setOwner(state, 1, P1, 0, false); // brown price 60
     setOwner(state, 3, P2, 3, false); // brown price 60 + 3*50
-    setOwner(state, 5, P1, 0, true); // station price 200
+    setOwner(state, 5, P1, 0, true); // station price 200, ipotecata per 100
     setOwner(state, 37, P1, 5, false); // darkblue price 400 + 5*200
-    expect(netWorth(state, P1, theme)).toBe(100 + 60 + 200 + 400 + 1000);
+    expect(netWorth(state, P1, theme)).toBe(100 + 60 + (200 - 100) + 400 + 1000);
     expect(netWorth(state, P2, theme)).toBe(1500 + 60 + 150);
     expect(netWorth(state, P3, theme)).toBe(1500);
     expect(netWorth(state, 'ghost', theme)).toBe(0);

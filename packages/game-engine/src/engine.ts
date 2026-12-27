@@ -36,7 +36,7 @@ import {
 } from './internal';
 import type { EventInput } from './internal';
 import { nextDie } from './rng';
-import { computeStandings } from './view';
+import { computeStandings, netWorth } from './view';
 import type { CommandResult } from './types';
 
 const SALARY = 200;
@@ -325,6 +325,14 @@ function emitRent(
     multiplier?: number;
   },
 ): void {
+  const stats = state.stats;
+  if (stats) {
+    stats.rent[data.spaceIndex] = (stats.rent[data.spaceIndex] ?? 0) + data.amount;
+    if (data.amount > (stats.topRent?.amount ?? 0)) {
+      const { spaceIndex, payerId, ownerId, amount } = data;
+      stats.topRent = { spaceIndex, payerId, ownerId, amount };
+    }
+  }
   const base = {
     type: 'RentCharged' as const,
     payerId: data.payerId,
@@ -1454,6 +1462,56 @@ function handleCancelTrade(state: GameState, events: GameEvent[], playerId: Play
 /*                           Debiti, bancarotta, turni                        */
 /* -------------------------------------------------------------------------- */
 
+/** Oltre questa soglia si tiene un campione su due: il grafico resta leggibile e lo stato piccolo. */
+const MAX_WORTH_SAMPLES = 200;
+
+function recordWorth(state: GameState, theme: Theme): void {
+  const stats = state.stats;
+  if (!stats) return;
+  stats.worth.push({ turn: state.turnNumber, values: state.players.map((p) => netWorth(state, p.id, theme)) });
+  if (stats.worth.length > MAX_WORTH_SAMPLES) stats.worth = stats.worth.filter((_, i) => i % 2 === 0);
+}
+
+function endGame(state: GameState, events: GameEvent[], theme: Theme, winnerId: PlayerId, byLimit: boolean): void {
+  recordWorth(state, theme);
+  state.winnerId = winnerId;
+  state.phase = 'game_over';
+  state.pendingPurchase = null;
+  state.auction = null;
+  state.pendingCard = null;
+  state.debt = null;
+  state.resume = null;
+  state.debtQueue = [];
+  state.rollAgain = false;
+  const standings = computeStandings(state, theme);
+  emit(state, events, { type: 'GameEnded', winnerId, standings, ...(byLimit ? { byLimit } : {}) });
+}
+
+/** Chiude il turno di `fromId`: tocca al prossimo, oppure la partita finisce se il limite è raggiunto. */
+function passTurn(state: GameState, events: GameEvent[], theme: Theme, fromId: PlayerId): void {
+  const turnLimit = state.options.turnLimit ?? 0;
+  if (state.finalTurn || (turnLimit > 0 && state.turnNumber >= turnLimit * state.players.length)) {
+    endGame(state, events, theme, computeStandings(state, theme)[0]!.playerId, true);
+    return;
+  }
+  recordWorth(state, theme);
+  const next = nextNonBankrupt(state, fromId);
+  emit(state, events, { type: 'TurnEnded', playerId: fromId, nextPlayerId: next.id });
+  beginTurn(state, events, next, state.turnNumber + 1);
+}
+
+/** Tempo scaduto: segna quello in corso come ultimo turno. */
+export function startFinalTurn(state: GameState): CommandResult {
+  if (state.phase === 'game_over' || state.finalTurn) {
+    return { ok: false, code: 'WRONG_PHASE', message: 'La partita è già alla fine.' };
+  }
+  const draft = cloneJson(state);
+  const events: GameEvent[] = [];
+  draft.finalTurn = true;
+  emit(draft, events, { type: 'TimeExpired' });
+  return { ok: true, state: draft, events };
+}
+
 function beginTurn(state: GameState, events: GameEvent[], next: PlayerState, turnNumber: number): void {
   state.activePlayerId = next.id;
   state.turnNumber = turnNumber;
@@ -1476,15 +1534,12 @@ function beginTurn(state: GameState, events: GameEvent[], next: PlayerState, tur
   });
 }
 
-function handleEndTurn(state: GameState, events: GameEvent[], playerId: PlayerId): void {
+function handleEndTurn(state: GameState, events: GameEvent[], theme: Theme, playerId: PlayerId): void {
   if (state.phase !== 'awaiting_end_turn') {
     throw new EngineError('WRONG_PHASE', `Non puoi terminare il turno nella fase '${state.phase}'`);
   }
   if (state.activePlayerId !== playerId) throw new EngineError('NOT_YOUR_TURN', 'Non è il tuo turno');
-  const current = activePlayer(state);
-  const next = nextNonBankrupt(state, current.id);
-  emit(state, events, { type: 'TurnEnded', playerId: current.id, nextPlayerId: next.id });
-  beginTurn(state, events, next, state.turnNumber + 1);
+  passTurn(state, events, theme, playerId);
 }
 
 function handlePayDebt(state: GameState, events: GameEvent[], theme: Theme, playerId: PlayerId): void {
@@ -1646,20 +1701,7 @@ function applyBankruptcyElimination(
 
   const remaining = state.players.filter((p) => !p.bankrupt);
   if (remaining.length <= 1) {
-    const winner = remaining[0] ?? null;
-    state.winnerId = winner ? winner.id : null;
-    state.phase = 'game_over';
-    state.pendingPurchase = null;
-    state.auction = null;
-    state.pendingCard = null;
-    state.debt = null;
-    state.resume = null;
-    state.debtQueue = [];
-    state.rollAgain = false;
-    if (winner) {
-      const standings = computeStandings(state, theme);
-      emit(state, events, { type: 'GameEnded', winnerId: winner.id, standings });
-    }
+    endGame(state, events, theme, remaining[0]!.id, false);
     return true;
   }
   return false;
@@ -1682,10 +1724,7 @@ function handleDeclareBankruptcy(state: GameState, events: GameEvent[], theme: T
   if (applyBankruptcyElimination(state, events, theme, debtor, creditorId)) return;
 
   // Il turno passa al prossimo giocatore non fallito dopo l'attuale giocatore attivo.
-  const currentActiveId = state.activePlayerId;
-  const next = nextNonBankrupt(state, currentActiveId);
-  emit(state, events, { type: 'TurnEnded', playerId: currentActiveId, nextPlayerId: next.id });
-  beginTurn(state, events, next, state.turnNumber + 1);
+  passTurn(state, events, theme, state.activePlayerId);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1710,7 +1749,7 @@ function handleCommand(
       handleRollDice(state, events, theme, playerId);
       return;
     case 'END_TURN':
-      handleEndTurn(state, events, playerId);
+      handleEndTurn(state, events, theme, playerId);
       return;
     case 'BUY_PROPERTY':
       handleBuyProperty(state, events, playerId);
@@ -1786,7 +1825,7 @@ export function applyCommand(
     draft.debtQueue = draft.debtQueue ?? [];
     const events: GameEvent[] = [];
     handleCommand(draft, playerId, command, theme, events);
-    passTurnIfActiveLeft(draft, events);
+    passTurnIfActiveLeft(draft, events, theme);
     return { ok: true, state: draft, events };
   } catch (error) {
     if (error instanceof EngineError) {
@@ -1798,13 +1837,10 @@ export function applyCommand(
 }
 
 /** Il giocatore attivo può essersi ritirato durante l'asta: quando questa si chiude, il turno passa. */
-function passTurnIfActiveLeft(state: GameState, events: GameEvent[]): void {
+function passTurnIfActiveLeft(state: GameState, events: GameEvent[], theme: Theme): void {
   if (state.phase !== 'awaiting_roll' && state.phase !== 'awaiting_end_turn') return;
   const current = activePlayer(state);
-  if (!current.bankrupt) return;
-  const next = nextNonBankrupt(state, current.id);
-  emit(state, events, { type: 'TurnEnded', playerId: current.id, nextPlayerId: next.id });
-  beginTurn(state, events, next, state.turnNumber + 1);
+  if (current.bankrupt) passTurn(state, events, theme, current.id);
 }
 
 /**
@@ -1871,11 +1907,9 @@ export function withdrawPlayer(state: GameState, playerId: PlayerId, theme: Them
         auction.minBid = draft.options.auctionStartBid;
       }
       if (isAuctionClosed(auction)) closeAuction(draft, events);
-      passTurnIfActiveLeft(draft, events);
+      passTurnIfActiveLeft(draft, events, theme);
     } else if (wasActive) {
-      const next = nextNonBankrupt(draft, player.id);
-      emit(draft, events, { type: 'TurnEnded', playerId: player.id, nextPlayerId: next.id });
-      beginTurn(draft, events, next, draft.turnNumber + 1);
+      passTurn(draft, events, theme, player.id);
     } else if (wasDebtor) {
       advanceDebtQueue(draft, events);
     }
@@ -1934,9 +1968,7 @@ export function forceBankruptcy(
     const wasActive = draft.activePlayerId === debtor.id;
     const gameOver = applyBankruptcyElimination(draft, events, theme, debtor, creditorId);
     if (!gameOver && wasActive) {
-      const next = nextNonBankrupt(draft, debtor.id);
-      emit(draft, events, { type: 'TurnEnded', playerId: debtor.id, nextPlayerId: next.id });
-      beginTurn(draft, events, next, draft.turnNumber + 1);
+      passTurn(draft, events, theme, debtor.id);
     }
     return { ok: true, state: draft, events };
   } catch (error) {

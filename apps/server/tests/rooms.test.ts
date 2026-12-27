@@ -471,10 +471,10 @@ describe('RoomManager: avvio partita e comandi', () => {
     const { code } = finishGameFlow(manager, 'p1', 'p2');
     const hostId = 'p1';
     const guestId = 'p2';
-    expectErr(manager.returnToLobby(code, 'p2'), 'NOT_HOST');
     expectErr(manager.returnToLobby(code, 'estraneo'), 'NOT_IN_ROOM');
 
-    const back = must(manager.returnToLobby(code, 'p1')).room;
+    // Chiunque sia nella stanza può proporre la rivincita, non solo l'host.
+    const back = must(manager.returnToLobby(code, 'p2')).room;
     expect(back.status).toBe('lobby');
     expect(back.game).toBeNull();
     expect(back.paused).toBe(false);

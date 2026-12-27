@@ -1,10 +1,12 @@
 import {
   applyCommand,
+  chooseBotCommand,
   createGame,
   filterEventsForViewer,
   forceBankruptcy,
   grantMonopoly,
   netWorth,
+  startFinalTurn,
   withdrawPlayer,
   viewFor,
   type CommandResult,
@@ -36,6 +38,15 @@ export interface GameEngineApi {
   ): CommandResult;
   /** Ritiro definitivo di un giocatore, in qualsiasi fase: i beni tornano alla banca. */
   withdrawPlayer?(state: GameState, playerId: PlayerId, theme: Theme): CommandResult;
+  /** Tempo scaduto: quello in corso diventa l'ultimo turno. */
+  startFinalTurn?(state: GameState): CommandResult;
+  /** Prossima mossa di un giocatore controllato dal computer. */
+  chooseBotCommand?(
+    state: GameState,
+    playerId: PlayerId,
+    theme: Theme,
+    options?: { canPropose?: boolean },
+  ): GameCommand | null;
   /** Strumento amministrativo opzionale (console/host): assegna un gruppo colore completo. */
   grantMonopoly?(
     state: GameState,
@@ -54,6 +65,8 @@ export const defaultEngine: GameEngineApi = {
   forceBankruptcy,
   grantMonopoly,
   withdrawPlayer,
+  startFinalTurn,
+  chooseBotCommand,
   viewFor,
   filterEventsForViewer,
   netWorth,

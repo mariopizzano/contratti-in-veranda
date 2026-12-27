@@ -771,20 +771,18 @@ export function DebtBar({ game, myId, currency, onOpenProperties, onOpenTrade }:
 /* -------------------------------------------------------------------------- */
 
 export interface GameOverBarProps extends PhaseBarProps {
-  isHost: boolean;
   onReturnToLobby: () => void;
   onExit: () => void;
 }
 
 /**
- * Barra di fine partita celebrativa (readyModal === 'gameover'): niente modale classifica.
+ * Barra di fine partita celebrativa (readyModal === 'gameover'); la classifica sta in `GameResults`.
  */
 export function GameOverBar({
   game,
   theme,
   myId,
   currency,
-  isHost,
   onReturnToLobby,
   onExit,
 }: GameOverBarProps) {
@@ -816,20 +814,12 @@ export function GameOverBar({
       </div>
 
       <div className="action-dock__actions">
-        {isHost ? (
-          <>
-            <button type="button" className="btn btn-secondary" onClick={onExit}>
-              <LogOut size={15} aria-hidden="true" /> Esci
-            </button>
-            <button type="button" className="btn btn-primary" onClick={onReturnToLobby}>
-              <RotateCcw size={15} aria-hidden="true" /> Nuova partita
-            </button>
-          </>
-        ) : (
-          <button type="button" className="btn btn-primary" onClick={onExit}>
-            <LogOut size={15} aria-hidden="true" /> Esci
-          </button>
-        )}
+        <button type="button" className="btn btn-secondary" onClick={onExit}>
+          <LogOut size={15} aria-hidden="true" /> Esci
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onReturnToLobby}>
+          <RotateCcw size={15} aria-hidden="true" /> Nuova partita
+        </button>
       </div>
     </section>
   );

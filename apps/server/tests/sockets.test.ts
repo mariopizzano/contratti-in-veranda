@@ -541,7 +541,7 @@ describe('Socket.IO: partita, viste pubbliche, pausa e fine partita', () => {
     expect(winner).toMatchObject({ name: 'Mario', tokenId: 'tophat', cash: 1480, netWorth: 1600, winner: true });
     expect(loser).toMatchObject({ name: 'Luigi', tokenId: 'car', cash: 0, netWorth: 0, winner: false });
 
-    // A partita finita: niente comandi, niente ingressi estranei, returnToLobby solo host.
+    // A partita finita: niente comandi, niente ingressi estranei, returnToLobby per chiunque sia nella stanza.
     expect(await emitAck(a.socket, 'game:command', { command: { type: 'ROLL_DICE' } })).toMatchObject({
       ok: false,
       code: 'NOT_PLAYING',
@@ -551,8 +551,8 @@ describe('Socket.IO: partita, viste pubbliche, pausa e fine partita', () => {
       ok: false,
       code: 'ROOM_FINISHED',
     });
-    expect(await emitAck(b.socket, 'room:returnToLobby')).toMatchObject({ ok: false, code: 'NOT_HOST' });
-    expect(await emitAck(a.socket, 'room:returnToLobby')).toEqual({ ok: true, data: undefined });
+    expect(await emitAck(stranger.socket, 'room:returnToLobby')).toMatchObject({ ok: false, code: 'NOT_IN_ROOM' });
+    expect(await emitAck(b.socket, 'room:returnToLobby')).toEqual({ ok: true, data: undefined });
     const lobbyAgain = await bUpdates.waitFor((r) => r.status === 'lobby');
     expect(lobbyAgain.game).toBeNull();
     expect(lobbyAgain.players.map((p) => p.name)).toEqual(['Mario', 'Luigi']);

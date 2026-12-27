@@ -458,6 +458,9 @@ export function humanizeEvent(event: GameEvent, theme: Theme, view: GameView | n
     case 'TurnEnded':
       return `${playerName(view, event.playerId)} chiude il turno; ora tocca a ${playerName(view, event.nextPlayerId)}.`;
 
+    case 'TimeExpired':
+      return 'Tempo scaduto: finito questo turno vince il patrimonio più alto.';
+
     case 'GameEnded': {
       const winner = playerName(view, event.winnerId);
       const first = Array.isArray(event.standings) ? event.standings[0] : undefined;

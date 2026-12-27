@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { UserX } from 'lucide-react';
+import { Bot, UserX } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 
 /**
- * «Continua senza [nome]»: solo per l'host, su un giocatore offline ancora in gioco.
+ * Solo per l'host, su un giocatore offline ancora in gioco: far giocare un bot finché non rientra
+ * (subito, reversibile) oppure «Continua senza [nome]» (dopo un'attesa, definitivo).
  * Il server impone l'attesa minima; qui si mostra il conto alla rovescia e si chiede conferma.
  */
 export function SkipOffline({ playerId }: { playerId: string }) {
@@ -11,6 +12,7 @@ export function SkipOffline({ playerId }: { playerId: string }) {
   const game = useGameStore((s) => s.game);
   const myId = useGameStore((s) => s.myId);
   const withdraw = useGameStore((s) => s.withdraw);
+  const setAutopilot = useGameStore((s) => s.setAutopilot);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -35,6 +37,19 @@ export function SkipOffline({ playerId }: { playerId: string }) {
   if (!confirming) {
     return (
       <div className="skip-offline">
+        {!player.autopilot ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={sending}
+            onClick={() => {
+              setSending(true);
+              void setAutopilot(playerId).finally(() => setSending(false));
+            }}
+          >
+            <Bot size={15} aria-hidden="true" /> Fai giocare un bot
+          </button>
+        ) : null}
         <button type="button" className="btn btn-secondary" disabled={left > 0} onClick={() => setConfirming(true)}>
           <UserX size={15} aria-hidden="true" /> Continua senza {player.name}
           {left > 0 ? ` (${left} s)` : ''}

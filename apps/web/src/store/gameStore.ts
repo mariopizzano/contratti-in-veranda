@@ -15,6 +15,8 @@ import type {
   PresentationModal,
   QualityLevel,
   RoomCreateInput,
+  RoomReactInput,
+  RoomReaction,
   RoomSettings,
   RoomState,
   SessionInfo,
@@ -61,6 +63,7 @@ interface PersistedSettings {
   muted?: boolean;
   reducedMotion?: boolean;
   themeMode?: ThemeMode;
+  reactionsOn?: boolean;
 }
 
 function readPersistedSettings(): PersistedSettings {
@@ -117,6 +120,7 @@ const EVENT_LABELS: Partial<Record<GameEvent['type'], string>> = {
   DebtPaid: 'Debito saldato',
   Bankrupt: 'Bancarotta',
   TurnEnded: 'Fine turno',
+  TimeExpired: 'Tempo scaduto',
   GameEnded: 'Fine partita',
 };
 
@@ -180,6 +184,10 @@ export interface GameStoreState {
   reducedMotion: boolean;
   themeMode: ThemeMode;
   paused: boolean;
+  /** Reazioni e dispetti degli altri: se spente non si vedono e non si inviano. */
+  reactionsOn: boolean;
+  /** Reazioni visibili in questo momento. */
+  reactions: Array<RoomReaction & { id: number }>;
 
   /** Vista locale piena (nessun overlay sul tavolo): gioco, galleria carte, menu, scambio. */
   activeView: ActiveView;
@@ -198,6 +206,11 @@ export interface GameStoreState {
   setReady(ready: boolean): void;
   kickPlayer(playerId: string): void;
   startGame(): void;
+  addBot(): void;
+  /** Host: un bot gioca al posto di chi è offline, finché non rientra. */
+  setAutopilot(playerId: string): Promise<Ack>;
+  react(input: RoomReactInput): void;
+  setReactionsOn(on: boolean): void;
   returnToLobby(): void;
   setPaused(paused: boolean): void;
   /** Ritiro proprio, oppure (host) esclusione di un giocatore offline. */
@@ -235,6 +248,8 @@ export interface GameStoreState {
   cancelTrade(tradeId: string): Promise<Ack>;
 }
 
+const REACTION_VISIBLE_MS = 2600;
+let reactionSeq = 0;
 let handlersInstalled = false;
 let connectPromise: Promise<void> | null = null;
 let sessionPromise: Promise<void> | null = null;
@@ -421,6 +436,17 @@ function installHandlers(): void {
     if (gameUpdateHandler) gameUpdateHandler(payload);
   });
 
+  socket.on('room:reaction', (reaction) => {
+    if (!useGameStore.getState().reactionsOn) return;
+    const id = ++reactionSeq;
+    useGameStore.setState((s) => ({ reactions: [...s.reactions, { ...reaction, id }].slice(-4) }));
+    window.setTimeout(() => {
+      useGameStore.setState((s) => ({ reactions: s.reactions.filter((r) => r.id !== id) }));
+    }, REACTION_VISIBLE_MS);
+    if (reaction.kind === 'hop') getStage()?.nudgeToken(reaction.playerId, 'hop');
+    else if (reaction.kind === 'bump' && reaction.targetId) getStage()?.nudgeToken(reaction.targetId, 'bump');
+  });
+
   socket.on('room:kicked', (payload) => {
     rememberRoom(null);
     useGameStore.setState({
@@ -524,6 +550,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   reducedMotion: persisted.reducedMotion === true || prefersReduced,
   themeMode: initialThemeMode,
   paused: false,
+  reactionsOn: persisted.reactionsOn !== false,
+  reactions: [],
   activeView: 'game',
   tradeDraft: null,
   selectedTradeId: null,
@@ -624,6 +652,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   startGame() {
     getSocket().emit('room:startGame', (res) => applyError(res, 'Impossibile avviare la partita.'));
+  },
+
+  addBot() {
+    getSocket().emit('room:addBot', (res) => applyError(res, 'Impossibile aggiungere un bot.'));
+  },
+
+  async setAutopilot(playerId) {
+    await ensureConnected();
+    return await new Promise<Ack>((resolve) => {
+      getSocket().emit('room:setAutopilot', { playerId }, (res) => {
+        applyError(res, 'Impossibile far giocare un bot.');
+        resolve(res);
+      });
+    });
+  },
+
+  react(input) {
+    getSocket().emit('room:react', input, (res) => {
+      // Troppo veloci: si ignora in silenzio, il pulsante ha già la sua pausa.
+      if (!res.ok && res.code !== 'RATE_LIMITED') applyError(res, 'Impossibile inviare la reazione.');
+    });
+  },
+
+  setReactionsOn(reactionsOn) {
+    set({ reactionsOn, reactions: [] });
+    persistSettings({ reactionsOn });
   },
 
   returnToLobby() {

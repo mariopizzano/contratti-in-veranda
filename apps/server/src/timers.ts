@@ -1,4 +1,5 @@
 import type { PlayerId } from '@monopoly/protocol';
+import { anyHumanConnected } from './bots.js';
 import type { RoomRecord } from './rooms.js';
 
 export interface TimerHandle {
@@ -60,7 +61,7 @@ export function timerDelayFor(room: RoomRecord, now: number = Date.now()): numbe
   if (room.status !== 'playing' || room.paused || !room.game) return null;
   const seconds = room.settings.turnTimerSeconds;
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
-  if (!room.players.some((p) => p.connected)) return null;
+  if (!anyHumanConnected(room)) return null;
 
   const game = room.game;
   const phase = game.phase;

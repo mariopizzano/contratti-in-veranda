@@ -2,7 +2,7 @@ import { Check, Sparkles } from 'lucide-react';
 import type { RoomSettings, ThemeId } from '@monopoly/protocol';
 import { THEMES } from '@monopoly/themes';
 import { Field, NumberSetting, Switch } from './controls';
-import { THEME_IDS, TIMER_OPTIONS, themePreviewColors } from './theme';
+import { DURATION_OPTIONS, durationOption, THEME_IDS, TIMER_OPTIONS, themePreviewColors } from './theme';
 
 /* -------------------------------------------------------------------------- */
 /*                               ThemeChooser                                 */
@@ -85,6 +85,45 @@ export function ThemeChooser({
 /* -------------------------------------------------------------------------- */
 /*                              RoomRulesFields                               */
 /* -------------------------------------------------------------------------- */
+
+export function DurationField({
+  settings,
+  onPatch,
+  idPrefix,
+}: {
+  settings: Pick<RoomSettings, 'timeLimitMinutes' | 'turnLimit'>;
+  onPatch: (patch: Partial<RoomSettings>) => void;
+  idPrefix: string;
+}) {
+  const current = durationOption(settings);
+  return (
+    <Field
+      id={`${idPrefix}-duration`}
+      label="Durata della partita"
+      hint={
+        current.value === 'none'
+          ? 'Vince l’ultimo che non fallisce: può durare qualche ora.'
+          : 'Alla fine vince chi ha il patrimonio più alto.'
+      }
+    >
+      <select
+        id={`${idPrefix}-duration`}
+        className="ui-select"
+        value={current.value}
+        onChange={(e) => {
+          const next = DURATION_OPTIONS.find((o) => o.value === e.target.value);
+          if (next) onPatch({ timeLimitMinutes: next.timeLimitMinutes, turnLimit: next.turnLimit });
+        }}
+      >
+        {DURATION_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
 
 export interface RoomRulesFieldsProps {
   settings: Pick<

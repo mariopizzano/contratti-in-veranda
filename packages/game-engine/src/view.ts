@@ -10,7 +10,10 @@ import type {
 } from '@monopoly/protocol';
 import { cloneBundle, cloneEffect } from './internal';
 
-/** Patrimonio netto: cash + prezzi delle proprietà possedute + livello * houseCost delle strade. */
+/**
+ * Patrimonio netto: cash + prezzi delle proprietà possedute + livello * houseCost delle strade.
+ * Un'ipoteca è un prestito già incassato: il suo importo si sottrae, così ipotecare non arricchisce.
+ */
 export function netWorth(state: GameState, playerId: PlayerId, theme: Theme): number {
   const player = state.players.find((p) => p.id === playerId);
   if (!player) return 0;
@@ -21,7 +24,7 @@ export function netWorth(state: GameState, playerId: PlayerId, theme: Theme): nu
     const space = theme.spaces[index];
     const deed = space?.deed;
     if (!deed) continue;
-    total += deed.price;
+    total += deed.price - (prop.mortgaged ? deed.mortgage : 0);
     if (deed.kind === 'street') total += prop.houses * deed.houseCost;
   }
   return total;
@@ -113,6 +116,8 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): GameView {
     buildings: { houses: state.buildings.houses, hotels: state.buildings.hotels },
     winnerId: state.winnerId,
     seq: state.seq,
+    ...(state.finalTurn ? { finalTurn: true } : {}),
+    ...(state.phase === 'game_over' && state.stats ? { stats: structuredClone(state.stats) } : {}),
   };
 }
 

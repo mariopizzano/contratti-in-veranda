@@ -459,12 +459,12 @@ describe('netWorth', () => {
     g = setProperty(g, 3, { houses: 5 }); // albergo: 60 + 5*50 = 310
     g = own(g, 'p1', 5); // stazione 200
     g = own(g, 'p1', 12); // società 150
-    g = own(g, 'p1', 11, { mortgaged: true }); // ipotecata: conta comunque il prezzo 140
+    g = own(g, 'p1', 11, { mortgaged: true }); // ipotecata: prezzo 140 meno il prestito di 70
     g = own(g, 'p2', 13); // di un altro: non conta per p1
 
     const snapshot = clone(g);
-    expect(netWorth(g, 'p1', THEME)).toBe(1083);
-    expect(netWorth(g, 'p1', THEME)).toBe(1083);
+    expect(netWorth(g, 'p1', THEME)).toBe(1013);
+    expect(netWorth(g, 'p1', THEME)).toBe(1013);
     expect(g).toEqual(snapshot);
     expect(netWorth(g, 'p2', THEME)).toBe(1500 + 140);
     // PNG/fallito senza proprietà: 0.

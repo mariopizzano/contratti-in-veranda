@@ -1,6 +1,6 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type DefaultEventsMap, type Socket } from 'socket.io';
-import { AUCTION_BID_COOLDOWN_MS } from '@monopoly/protocol';
+import { AUCTION_BID_COOLDOWN_MS, REACTION_COOLDOWN_MS } from '@monopoly/protocol';
 import type {
   Ack,
   AckErr,
@@ -15,11 +15,13 @@ import type {
   GameWithdrawInput,
   RoomKickInput,
   RoomPauseInput,
+  RoomReactInput,
   RoomSetReadyInput,
   RoomUpdateSettingsInput,
   ServerToClientEvents,
   TokenId,
 } from '@monopoly/protocol';
+import { botDelayFor } from './bots.js';
 import { validateDisplayName, isValidRoomCode, NAME_ERROR_MESSAGE, normalizeRoomCode } from './names.js';
 import type { RoomManager, RoomRecord } from './rooms.js';
 import type { GuestSession, SessionService } from './session.js';
@@ -32,6 +34,7 @@ import {
   parseTokenId,
   roomKickSchema,
   roomPauseSchema,
+  roomReactSchema,
   roomSetReadySchema,
   roomSettingsPatchSchema,
   sessionUpdateNameSchema,
@@ -208,7 +211,49 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
   // Per stanza + giocatore (non per socket): più schede aperte non aggirano la pausa.
   const bidCooldown = new KeyedCooldown(AUCTION_BID_COOLDOWN_MS);
 
+  const reactionCooldown = new KeyedCooldown(REACTION_COOLDOWN_MS);
+
   const timers = new TimerService(scheduler, (code) => handleTimerFire(code));
+  const clockTimers = new TimerService(scheduler, (code) => {
+    const events = rooms.expireClock(code);
+    if (events.length > 0) {
+      emitGameUpdate(code, events, false);
+      broadcastRoom(code);
+    }
+    syncTimer(code);
+  });
+
+  /* Bot: una mossa alla volta, dopo il tempo delle animazioni degli ultimi eventi. */
+  const botTimers = new TimerService(scheduler, (code) => playBotMove(code));
+  const botReadyAt = new Map<string, number>();
+  /** Ultimo turno in cui ogni bot ha proposto uno scambio: al massimo uno ogni 4 turni del tavolo. */
+  const botProposedAt = new Map<string, number>();
+
+  function botMove(room: RoomRecord): ReturnType<RoomManager['nextBotMove']> {
+    const { gameId, turnNumber } = room.game ?? { gameId: '', turnNumber: 0 };
+    return rooms.nextBotMove(room, (id) => turnNumber - (botProposedAt.get(`${gameId}:${id}`) ?? -4) >= 4);
+  }
+
+  function playBotMove(code: string): void {
+    const room = rooms.get(code);
+    const move = room ? botMove(room) : null;
+    if (!room?.game || !move) return;
+    if (move.command.type === 'PROPOSE_TRADE') {
+      botProposedAt.set(`${room.game.gameId}:${move.playerId}`, room.game.turnNumber);
+    }
+    const res = rooms.applyGameCommand(code, move.playerId, move.command, { auto: true });
+    if (!res.ok) return;
+    emitGameUpdate(code, res.value.events, false);
+    broadcastRoom(code);
+    syncTimer(code);
+  }
+
+  function forgetBots(code: string): void {
+    botReadyAt.delete(code);
+    const gameId = rooms.get(code)?.game?.gameId;
+    if (!gameId) return;
+    for (const key of botProposedAt.keys()) if (key.startsWith(`${gameId}:`)) botProposedAt.delete(key);
+  }
 
   /* ------------------------------- broadcast ------------------------------ */
 
@@ -268,6 +313,7 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
   function emitGameUpdate(code: string, events: GameEvent[], reset: boolean): void {
     const room = rooms.get(code);
     if (!room?.game) return;
+    botReadyAt.set(code, now() + botDelayFor(events));
     for (const socket of socketsInRoom(code)) {
       emitGameUpdateToSocket(socket, room, events, reset);
     }
@@ -315,12 +361,22 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     broadcastRoom(code);
     if (!room.game) return;
     for (const socket of socketsInRoom(code)) sendReconnectSnapshot(socket, code);
+    syncTimer(code);
   }
 
   /* --------------------------------- timer -------------------------------- */
 
   function syncTimer(code: string): void {
     const room = rooms.get(code);
+
+    const remaining = room?.clock?.runningSince != null ? rooms.clockRemaining(room) : null;
+    if (remaining === null) clockTimers.cancel(code);
+    else clockTimers.schedule(code, remaining);
+
+    if (room && botMove(room)) botTimers.schedule(code, Math.max(0, (botReadyAt.get(code) ?? 0) - now()));
+    else botTimers.cancel(code);
+    if (room?.status !== 'playing') forgetBots(code);
+
     const delay = room ? timerDelayFor(room, now()) : null;
     if (!room || delay === null) {
       timers.cancel(code);
@@ -333,11 +389,10 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     try {
       const res = rooms.autoResolveTimeout(code);
       if (!res.ok) return;
-      const { steps, finished } = res.value;
+      const { steps } = res.value;
       for (const step of steps) emitGameUpdate(code, step.events, false);
       if (steps.length > 0) broadcastRoom(code);
-      if (finished) timers.cancel(code);
-      else syncTimer(code);
+      syncTimer(code);
     } catch (err) {
       logger.error({ code, err: describeError(err) }, 'Errore nell\'esecuzione del timer di gioco');
       try {
@@ -406,7 +461,7 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
       return errAck(res.code, res.message);
     }
     if (res.value.closed) {
-      timers.cancel(code);
+      syncTimer(code);
       return okAck(undefined);
     }
     broadcastRoom(code);
@@ -602,7 +657,7 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
         const res = rooms.returnToLobby(code, socket.data.session.uid);
         if (!res.ok) return errAck(res.code, res.message);
-        timers.cancel(code);
+        syncTimer(code);
         broadcastRoom(code);
         return okAck(undefined);
       });
@@ -618,9 +673,60 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
         const res = rooms.pause(code, socket.data.session.uid, parsed.data.paused);
         if (!res.ok) return errAck(res.code, res.message);
-        if (parsed.data.paused) timers.cancel(code);
-        else syncTimer(code);
+        syncTimer(code);
         broadcastRoom(code);
+        return okAck(undefined);
+      });
+    });
+
+    /* ------------------------------ bot e assenti ------------------------- */
+    socket.on('room:addBot', (ack) => {
+      runHandler<undefined>('room:addBot', ack, () => {
+        const code = socket.data.roomCode;
+        if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
+        const res = rooms.addBot(code, socket.data.session.uid);
+        if (!res.ok) return errAck(res.code, res.message);
+        broadcastRoom(code);
+        return okAck(undefined);
+      });
+    });
+
+    socket.on('room:setAutopilot', (input: GameWithdrawInput, ack) => {
+      runHandler<undefined>('room:setAutopilot', ack, () => {
+        if (exceedsPayloadLimit(input)) return errAck('PAYLOAD_TOO_LARGE', TOO_LARGE_MESSAGE);
+        const parsed = roomKickSchema.safeParse(input);
+        if (!parsed.success) return errAck('INVALID_INPUT', formatZodError(parsed.error));
+        const code = socket.data.roomCode;
+        if (!code) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
+        const res = rooms.setAutopilot(code, socket.data.session.uid, parsed.data.playerId);
+        if (!res.ok) return errAck(res.code, res.message);
+        broadcastRoom(code);
+        syncTimer(code);
+        return okAck(undefined);
+      });
+    });
+
+    /* ------------------------------- room:react --------------------------- */
+    socket.on('room:react', (input: RoomReactInput, ack) => {
+      runHandler<undefined>('room:react', ack, () => {
+        if (exceedsPayloadLimit(input)) return errAck('PAYLOAD_TOO_LARGE', TOO_LARGE_MESSAGE);
+        const parsed = roomReactSchema.safeParse(input);
+        if (!parsed.success) return errAck('INVALID_INPUT', formatZodError(parsed.error));
+        const code = socket.data.roomCode;
+        const room = code ? rooms.get(code) : undefined;
+        if (!code || !room) return errAck('NOT_IN_ROOM', NOT_IN_ROOM_MESSAGE);
+        if (room.status === 'lobby') return errAck('NOT_PLAYING', 'Le reazioni si usano in partita.');
+        const uid = socket.data.session.uid;
+        const { kind, targetId } = parsed.data;
+        if (kind === 'bump' && (targetId === uid || !room.players.some((p) => p.id === targetId))) {
+          return errAck('INVALID_TARGET', 'Scegli la pedina di un altro giocatore.');
+        }
+        const key = `${code}:${uid}`;
+        if (reactionCooldown.remaining(key, now()) > 0) return errAck('RATE_LIMITED', 'Aspetta un istante.');
+        reactionCooldown.mark(key, now());
+        for (const target of socketsInRoom(code)) {
+          target.emit('room:reaction', { playerId: uid, kind, ...(kind === 'bump' ? { targetId } : {}) });
+        }
         return okAck(undefined);
       });
     });
@@ -673,11 +779,9 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
         if (!res.ok) return errAck(res.code, res.message);
         if (isBid) bidCooldown.mark(bidKey, now());
 
-        const { events, finished } = res.value;
-        emitGameUpdate(code, events, false);
+        emitGameUpdate(code, res.value.events, false);
         broadcastRoom(code);
-        if (finished) timers.cancel(code);
-        else syncTimer(code);
+        syncTimer(code);
         return okAck(undefined);
       });
     });
@@ -737,12 +841,17 @@ export function attachSockets(deps: AttachSocketsDeps): AttachedSockets {
     },
     cancelRoomTimer(code: string): void {
       timers.cancel(code);
+      clockTimers.cancel(code);
+      botTimers.cancel(code);
+      botReadyAt.delete(code);
     },
     syncRoomTimer(code: string): void {
       syncTimer(code);
     },
     close(): void {
       timers.clear();
+      clockTimers.clear();
+      botTimers.clear();
     },
   };
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Bot,
   Building2,
   Camera,
   Check,
@@ -26,6 +27,9 @@ import { PlayerSheet } from './PlayerSheet';
 import { haptic, useScreenAwake } from './mobile';
 import { PropertyCardsGallery } from './PropertyCardsGallery';
 import { MenuScreen } from './MenuScreen';
+import { GameResults } from './GameResults';
+import { MatchLimit } from './MatchLimit';
+import { ReactionBubbles, ReactionPicker } from './Reactions';
 import { ConnectionBanner, ErrorBanner } from './Feedback';
 import { TokenGlyph } from './tokens';
 import { useCopyFeedback } from './clipboard';
@@ -157,7 +161,8 @@ export function GameHud() {
   const currency = currencyOf(theme);
   const isHost = room.hostId === myId;
   const isPaused = paused || Boolean(room.paused);
-  const connectedMap = new Map(room.players.map((p) => [p.id, p.connected]));
+  const connectedMap = new Map(room.players.map((p) => [p.id, p.connected || p.autopilot === true]));
+  const botIds = new Set(room.players.filter((p) => p.isBot || p.autopilot).map((p) => p.id));
   const incomingTrades = game.trades.filter((t) => t.toPlayerId === myId).length;
   const myPropertyCount = ownedPropertyIds(game, myId).length;
   const tradeOpen = activeView === 'trade';
@@ -254,6 +259,7 @@ export function GameHud() {
               )}
             </span>
             <span className="hud-turn-pill__label">{turnText}</span>
+            <MatchLimit game={game} clock={room.clock} />
           </div>
 
           <nav className="hud-actions" aria-label="Azioni di gioco">
@@ -402,6 +408,12 @@ export function GameHud() {
                         <span className="sr-only">In prigione</span>
                       </span>
                     ) : null}
+                    {botIds.has(player.id) ? (
+                      <span className="hud-rail-card__flag" title="Gioca un bot">
+                        <Bot size={12} aria-hidden="true" />
+                        <span className="sr-only">Gioca un bot</span>
+                      </span>
+                    ) : null}
                     {!connected ? (
                       <span className="hud-rail-card__offline" title="Offline">
                         <WifiOff size={10} aria-hidden="true" />
@@ -454,6 +466,9 @@ export function GameHud() {
       {!tradeOpen ? <CameraControls layout="wide" /> : null}
       {!tradeOpen && selectedSpace === null && !sheetPlayer ? <CameraControls layout="compact" /> : null}
 
+      <ReactionBubbles players={game.players} />
+      {!tradeOpen && selectedSpace === null && !sheetPlayer ? <ReactionPicker players={game.players} myId={myId} /> : null}
+
       <div className={`hud-dock-wrap${tradeOpen ? ' hud-dock-wrap--trade' : ''}`}>
         <CoachTip
           game={game}
@@ -462,6 +477,7 @@ export function GameHud() {
           hidden={tradeOpen || isPaused || helpOpen || selectedSpace !== null || sheetPlayer !== null}
           onHelp={() => setHelpOpen(true)}
         />
+        {readyModal === 'gameover' && !tradeOpen ? <GameResults game={game} theme={theme} myId={myId} /> : null}
         {tradeOpen ? (
           <TradeBar game={game} theme={theme} myId={myId} currency={currency} />
         ) : (
@@ -476,7 +492,7 @@ export function GameHud() {
             onOpenProperties={openProperties}
             onOpenTrade={() => setActiveView('trade')}
             onResume={() => setPaused(false)}
-            onReturnToLobby={() => returnToLobby()}
+            onReturnToLobby={returnToLobby}
             onExit={handleExit}
           />
         )}

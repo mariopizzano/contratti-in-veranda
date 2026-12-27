@@ -162,7 +162,9 @@ export function ActionDock({
         </span>
         <div className="action-dock__status-copy">
           <strong>In attesa di {waitingOn.name}…</strong>
-          <span>Il giocatore è offline: la partita riprende appena rientra.</span>
+          <span>{isHost
+              ? 'È offline. Un bot può giocare al suo posto finché non rientra.'
+              : 'Il giocatore è offline: la partita riprende appena rientra.'}</span>
         </div>
         <SkipOffline key={waitingOn.id} playerId={waitingOn.id} />
       </section>
@@ -199,7 +201,6 @@ export function ActionDock({
         theme={theme}
         myId={myId}
         currency={currency}
-        isHost={isHost}
         onReturnToLobby={onReturnToLobby}
         onExit={onExit}
       />

@@ -173,6 +173,8 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
   const setCameraMode = useGameStore((s) => s.setCameraMode);
   const applyCameraPreset = useGameStore((s) => s.applyCameraPreset);
   const setMuted = useGameStore((s) => s.setMuted);
+  const reactionsOn = useGameStore((s) => s.reactionsOn);
+  const setReactionsOn = useGameStore((s) => s.setReactionsOn);
   const setReducedMotion = useGameStore((s) => s.setReducedMotion);
   const setPaused = useGameStore((s) => s.setPaused);
   const leaveRoom = useGameStore((s) => s.leaveRoom);
@@ -477,6 +479,13 @@ export function MenuScreen({ onClose }: MenuScreenProps) {
                 checked={!muted}
                 onChange={(on) => setMuted(!on)}
                 stateText={muted ? 'Silenziato' : 'Attivo'}
+              />
+              <LuxSwitch
+                id="menu-reactions"
+                label="Reazioni e dispetti"
+                description="Mostra le faccine e gli scherzi con le pedine. Se li spegni non li vedi e non puoi mandarne."
+                checked={reactionsOn}
+                onChange={setReactionsOn}
               />
               <LuxSwitch
                 id="menu-reduced-motion"
